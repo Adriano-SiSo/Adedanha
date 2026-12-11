@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adedanha</title>
+<meta name="claude:search" content="Jogo de adedanha para até 10 jogadores, cada um no seu celular ou com papel e quadro. Sorteia uma letra e 10 temas por rodada; os jogadores escrevem uma palavra de cada tema com a letra, até alguém apertar STOP ou o tempo acabar. O app confere as respostas, dá 10 pontos para resposta única e 5 para repetida, e o anfitrião pode corrigir. Visual de placa de pare vermelha.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Adedanha">
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brincadeira de família, rápida e barulhenta
+   IDEA: a placa de PARE / STOP e o papel de adedanha com colunas de temas
+   PICTURE: a letra sorteada enorme numa peça amarela + botão STOP octogonal
+   COLOUR/TYPE: vermelho placa, amarelo letra, papel creme, azul caneta; Archivo
+   LAYOUT: coluna única de celular: letra/tempo → tema → STOP → placar */
+:root{color-scheme:light dark;--bg:light-dark(#fff4e0,#1a0d10);--panel:light-dark(#fffdf8,#2a1519);--ink:light-dark(#1d1416,#fbefe9);--mute:light-dark(#7a6a63,#c9aea6);--red:#c8102e;--red2:#8f0b20;--yel:#ffc21a;--blue:#1f4fd8;--ok:#14a05a;--paper:#fffdf6;--line:light-dark(#ecdcc6,#4a2a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 0 0,#c8102e33,transparent 40%),radial-gradient(circle at 100% 100%,#ffc21a44,transparent 45%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:30px;line-height:1.05;margin:4px 0;font-weight:900}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 14px;color:inherit;background:var(--panel);box-shadow:0 0 0 1px var(--line) inset}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+input{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.card{background:var(--panel);border-radius:20px;padding:16px;box-shadow:0 1px 0 var(--line),0 8px 24px #0001;margin-bottom:14px}
+.lbl{font-size:13px;color:var(--mute);font-weight:500}
+.go{width:100%;background:var(--red);color:#fff;box-shadow:0 5px 0 var(--red2);font-weight:900;font-size:19px;min-height:58px}
+.go.green{background:var(--ok);box-shadow:0 5px 0 #0c6b3b}
+.go:active{transform:translateY(3px);box-shadow:none}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.foot{display:flex;gap:8px;flex-wrap:wrap}.foot button{flex:1 1 30%;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ===== INÍCIO ===== -->
+<style>
+.cover{display:block;width:100%;height:auto;margin:0 0 10px}
+.stat{font-size:14px;padding:10px 12px;border-radius:12px;background:var(--panel);margin-bottom:12px}
+.join{display:flex;gap:8px;margin-top:10px}.join input{flex:1;text-transform:uppercase;letter-spacing:.2em;font-weight:800}
+</style>
+<section id="home" hidden>
+  <h1 class="sr">Adedanha</h1>
+  <svg class="cover" viewBox="0 0 360 250" role="img" aria-label="Placa de pare escrita STOP, uma letra sorteada e uma folha de temas">
+    <defs><filter id="cs"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-opacity=".35"/></filter></defs>
+    <g filter="url(#cs)" transform="translate(30,46) rotate(-4)">
+      <rect width="150" height="190" rx="6" fill="#fffdf6"/>
+      <g stroke="#9fc3f2" stroke-width="1.5"><line x1="0" y1="44" x2="150" y2="44"/><line x1="0" y1="72" x2="150" y2="72"/><line x1="0" y1="100" x2="150" y2="100"/><line x1="0" y1="128" x2="150" y2="128"/><line x1="0" y1="156" x2="150" y2="156"/></g>
+      <line x1="22" y1="0" x2="22" y2="190" stroke="#f2a1a1" stroke-width="1.5"/>
+      <g font-family="Archivo,sans-serif" font-weight="800" font-size="12" fill="#7a6a63"><text x="28" y="38">NOME</text><text x="28" y="66">ANIMAL</text><text x="28" y="94">FRUTA</text><text x="28" y="122">CIDADE</text><text x="28" y="150">COR</text></g>
+      <g font-family="Archivo,sans-serif" font-weight="700" font-size="15" fill="#1f4fd8"><text x="84" y="38">Bruna</text><text x="84" y="66">Baleia</text><text x="84" y="94">Banana</text><text x="84" y="122">Belém</text><text x="84" y="150">Branco</text></g>
+    </g>
+    <g filter="url(#cs)" transform="translate(262,104) rotate(6)">
+      <polygon points="-34,-82 34,-82 82,-34 82,34 34,82 -34,82 -82,34 -82,-34" fill="#fff"/>
+      <polygon points="-30,-74 30,-74 74,-30 74,30 30,74 -30,74 -74,30 -74,-30" fill="#c8102e"/>
+      <text y="13" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="38" fill="#fff">STOP</text>
+    </g>
+    <g filter="url(#cs)" transform="translate(196,166) rotate(-8)">
+      <rect width="72" height="78" rx="12" fill="#e0a400"/><rect width="72" height="72" rx="12" fill="#ffc21a"/>
+      <text x="36" y="56" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="52" fill="#1d1416">B</text>
+    </g>
+    <text x="0" y="28" font-family="Archivo,sans-serif" font-weight="900" font-size="34" fill="#c8102e">ADEDANHA</text>
+  </svg>
+  <p class="sub">Sorteie uma letra, preencha os 10 temas e grite STOP! Até 10 jogadores.</p>
+  <button class="go" id="bInstall" hidden style="background:#1d1416;box-shadow:none;margin-bottom:12px">📲 Instalar no celular</button>
+  <div class="card" id="instHelp" hidden><b style="font-size:18px">Como instalar</b><p id="instText" style="margin:6px 0 0"></p></div>
+  <div class="stat" id="dbStat">Conectando…</div>
+  <div class="card">
+    <button class="go" id="bBack" hidden style="margin-bottom:10px"></button>
+    <button class="go" id="bNew">Criar mesa nova</button>
+    <div class="join"><input id="joinCode" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código da mesa"><button id="bJoin">Entrar</button></div>
+  </div>
+  <div class="card">
+    <button id="bLocal" style="width:100%">Jogar com papel e um celular só</button>
+    <button id="bLocalBack" style="width:100%;margin-top:8px" hidden>Continuar jogo deste celular</button>
+  </div>
+</section>
+
+<!-- ===== CONFIGURAÇÃO ===== -->
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:4px;border-radius:14px}
+.seg button{box-shadow:none;background:none;font-weight:700;font-size:15px}.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.snd{display:flex;gap:8px;align-items:center;margin-bottom:6px}.snd .pick{flex:1;text-align:left;font-weight:700}.snd .pick[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}.snd .pl{width:52px;flex:none;padding:0;font-size:18px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row input{flex:1}
+.sq{width:48px;flex:none;padding:0}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center}
+.step{display:flex;align-items:center;gap:6px}.step b{min-width:64px;text-align:center;font-size:18px;white-space:nowrap}
+</style>
+<section id="setup" hidden>
+  <h1>Nova mesa</h1>
+  <p class="sub" id="setupSub"></p>
+  <div class="card" id="cMode">
+    <div class="lbl" style="margin-bottom:6px">Onde cada um responde</div>
+    <div class="seg"><button id="mCel">No próprio celular</button><button id="mQuadro">Papel ou quadro</button></div>
+    <p class="note" id="modeNote"></p>
+  </div>
+  <div class="card">
+    <div class="lbl" id="pcount"></div>
+    <div id="plist" style="margin-top:8px"></div>
+    <button id="addP" style="width:100%">+ Adicionar jogador</button>
+  </div>
+  <div class="card opts">
+    <span>Tempo por rodada</span>
+    <div class="step"><button class="sq" data-s="secs" data-d="-30">−</button><b id="vsecs"></b><button class="sq" data-s="secs" data-d="30">+</button></div>
+    <span>Rodadas</span>
+    <div class="step"><button class="sq" data-s="rounds" data-d="-1">−</button><b id="vrounds"></b><button class="sq" data-s="rounds" data-d="1">+</button></div>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-bottom:6px">Som do fim da rodada · toque em ▶ para ouvir</div>
+    <div id="sndList"></div>
+  </div>
+  <button class="go" id="start"></button>
+  <button id="setupCancel" style="width:100%;margin-top:10px">Voltar</button>
+</section>
+
+<!-- ===== QUEM É VOCÊ ===== -->
+<style>
+.code{font-size:44px;font-weight:900;letter-spacing:.18em;margin:2px 0 6px}
+.picks{display:grid;gap:8px}.picks button{font-size:19px;font-weight:800;min-height:56px}
+</style>
+<section id="pick" hidden>
+  <div class="card" style="text-align:center">
+    <div class="lbl">Código da mesa</div>
+    <div class="code" id="pickCode"></div>
+    <p class="note" style="margin:0 0 10px">Os outros abrem o app, tocam em “Entrar” e digitam o código.</p>
+    <button class="invite" style="width:100%">📨 Convidar jogadores</button>
+  </div>
+  <h1 style="font-size:24px">Quem é você?</h1>
+  <p class="sub">Escolha seu nome neste celular</p>
+  <div class="picks" id="picks"></div>
+</section>
+
+<!-- ===== JOGO ===== -->
+<style>
+.top{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}
+.top .me{font-size:14px;color:var(--mute);line-height:1.3}.top .me b{color:var(--ink);font-size:16px}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.letter{flex:none;width:96px;height:100px;border-radius:18px;background:var(--yel);color:#1d1416;display:grid;place-items:center;font-size:66px;font-weight:900;box-shadow:0 6px 0 #d99a00,0 14px 24px #0003}
+.letter.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.2) rotate(-30deg)}100%{transform:none}}
+.tinfo{flex:1}
+.clock{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.clock.warn{color:#e08a00}.clock.over{color:var(--red);animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+.theme{background:var(--paper);color:#1d1416;border-radius:20px;padding:18px 16px;box-shadow:0 6px 0 #e8dcc4,0 12px 26px #0002;margin-bottom:12px;border-left:10px solid var(--red)}
+.theme .tn{font-size:13px;font-weight:700;color:#7a6a63}
+.theme .tt{font-size:28px;font-weight:900;line-height:1.1;margin:2px 0 12px}
+.theme input{width:100%;font-size:22px;font-weight:700;color:#1f4fd8;background:#fff;border:2px solid #e8dcc4;border-radius:14px;min-height:58px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.nav button{font-weight:800;min-height:54px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.chips button{width:40px;min-height:40px;padding:0;font-weight:800;font-size:15px}
+.chips .f{background:var(--ok);color:#fff;box-shadow:none}.chips .c{box-shadow:0 0 0 3px var(--ink) inset}
+.stop{display:block;margin:6px auto 16px;width:150px;height:150px;border-radius:0;background:var(--red);color:#fff;font-size:38px;font-weight:900;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);box-shadow:none}
+.stop:disabled{opacity:.35}
+.tlist{list-style:none;margin:0 0 14px;padding:0;background:var(--paper);color:#1d1416;border-radius:18px;box-shadow:0 6px 0 #e8dcc4;overflow:hidden}
+.tlist li{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid #f0e4cd;font-size:20px;font-weight:800}
+.tlist li:first-child{border-top:0}.tlist li span{color:#c8102e;width:28px;font-size:16px}
+.wait{text-align:center;padding:24px 16px}
+</style>
+<section id="game" hidden>
+  <div class="top"><div class="me" id="meInfo"></div><div style="display:flex;gap:6px;flex:none"><button class="invite" id="inv2" style="font-size:14px">Convidar</button><button id="swap" style="font-size:14px">Trocar</button></div></div>
+  <div id="stage"></div>
+
+<!-- correção e placar -->
+<style>
+.rv{background:var(--panel);border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 0 var(--line)}
+.rv h3{margin:0 0 6px;font-size:17px}
+.ans{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;margin-top:4px;text-align:left;background:var(--bg);box-shadow:none;border-radius:10px}
+.ans .who{flex:none;width:30%;font-size:13px;color:var(--mute);font-weight:600;overflow-wrap:anywhere}
+.ans .a{flex:1;font-weight:800;overflow-wrap:anywhere}
+.ans .p{flex:none;font-weight:900;min-width:38px;text-align:center;border-radius:8px;padding:2px 6px}
+.p10{background:var(--ok);color:#fff}.pq{background:#7c5cff;color:#fff}.p5{background:var(--yel);color:#1d1416}.p0{background:#d9cfc2;color:#5a4d47}
+.ans.bad .a{text-decoration:line-through;opacity:.6}
+.qp{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.qp:first-of-type{border-top:0}
+.qp .n{flex:1;font-weight:700;overflow-wrap:anywhere}.qp b{min-width:44px;text-align:center;font-size:20px}.qp button{min-width:48px;padding:0 6px;font-weight:800}
+.sc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.sc:first-of-type{border-top:0}
+.sc .n{flex:1;font-weight:700;overflow-wrap:anywhere}.sc .pt{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qd{background:var(--panel);border-radius:16px;margin-bottom:10px;box-shadow:0 1px 0 var(--line);overflow:hidden}
+.qd summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;font-weight:800;font-size:18px}.qd summary::-webkit-details-marker{display:none}
+.qd summary .n{flex:1}.qd .qt{font-size:24px;font-weight:900;min-width:50px;text-align:right}
+.qr{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 14px;border-top:1px solid var(--line)}.qr .qn{flex:1;font-size:14px;font-weight:600}
+.mk{width:46px;min-height:42px;padding:0;font-size:20px;font-weight:900;display:grid;place-items:center;border-radius:12px}
+.mk-ok.on{background:var(--ok);color:#fff;box-shadow:none}.mk-rep.on{background:var(--yel);color:#1d1416;box-shadow:none}.mk-x.on{background:var(--red);color:#fff;box-shadow:none}
+span.mk{min-height:34px;width:38px}span.mk-none{opacity:.4}
+.rt{border-collapse:collapse;font-size:14px;width:100%}.rt th,.rt td{padding:6px 8px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.rt th:first-child,.rt td:first-child{text-align:left}.rt th{font-size:12px;color:var(--mute);border-top:0}.rt .tot td{font-weight:900;border-top:2px solid var(--ink)}
+.log{list-style:none;margin:6px 0 0;padding:0;font-size:14px;color:var(--mute)}.log li{padding:6px 0;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;max-width:90vw;z-index:9}
+</style>
+  <div class="card">
+    <div class="lbl" id="scTitle">Placar</div>
+    <div id="score"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Histórico</div>
+    <ul class="log" id="log"></ul>
+  </div>
+  <div class="foot"><button id="restart">Nova partida</button><button id="leave">Sair</button></div>
+</section>
+<div class="toast" id="toast" hidden></div>
+
+</main>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const J=o=>JSON.parse(JSON.stringify(o));
+function loadL(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function saveL(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let tT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tT);tT=setTimeout(()=>el.hidden=true,3500)}
+const norm=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+const LETTERS='ABCDEFGHIJLMNOPRSTV'.split('');
+const DICT_RAW={"Nome de pessoa": "Ana|Adriana|Alice|Aline|Amanda|Amélia|Ângela|Antônia|Aparecida|Augusta|Aurora|Beatriz|Bianca|Bruna|Bárbara|Camila|Carla|Carolina|Catarina|Cecília|Clara|Cláudia|Cristina|Cíntia|Daniela|Débora|Denise|Diana|Dora|Eduarda|Elaine|Elisa|Eliane|Elza|Emanuele|Emília|Érica|Estela|Esther|Eva|Fabiana|Fátima|Fernanda|Flávia|Francisca|Gabriela|Gisele|Glória|Graça|Helena|Heloísa|Iara|Inês|Ingrid|Iris|Isabel|Isabela|Isadora|Ivone|Jaqueline|Joana|Joice|Júlia|Juliana|Karina|Laura|Larissa|Leila|Letícia|Lívia|Lorena|Lúcia|Luana|Luciana|Luíza|Madalena|Maísa|Manuela|Márcia|Margarida|Maria|Mariana|Marina|Marta|Mayara|Melissa|Michele|Mirela|Mônica|Natália|Nathalia|Nicole|Nina|Noemi|Olga|Olívia|Paloma|Patrícia|Paula|Priscila|Quitéria|Raquel|Rebeca|Regina|Renata|Rita|Roberta|Rosa|Rosana|Sabrina|Samara|Sandra|Sara|Silvia|Simone|Sofia|Sônia|Suzana|Tânia|Tatiana|Telma|Teresa|Thaís|Úrsula|Valéria|Valentina|Vanessa|Vera|Verônica|Vitória|Viviane|Yasmin|Zélia|Abel|Adão|Adriano|Afonso|Alberto|Alexandre|Álvaro|André|Anderson|Antônio|Armando|Arthur|Augusto|Benedito|Benjamin|Bernardo|Breno|Bruno|Caio|Carlos|César|Cícero|Cláudio|Cristiano|Daniel|Danilo|Davi|Diego|Diogo|Domingos|Douglas|Edson|Eduardo|Elias|Emanuel|Enzo|Érico|Ernesto|Evandro|Fábio|Felipe|Fernando|Flávio|Francisco|Frederico|Gabriel|Geraldo|Gilberto|Gilmar|Guilherme|Gustavo|Heitor|Henrique|Hugo|Humberto|Iago|Igor|Inácio|Isaac|Ivan|Jacó|Jaime|Jefferson|Joaquim|João|Jonas|Jorge|José|Júlio|Juliano|Kauã|Leandro|Leonardo|Lorenzo|Lucas|Luciano|Luís|Luiz|Marcelo|Marcos|Mário|Mateus|Matheus|Maurício|Miguel|Moisés|Murilo|Nathan|Nelson|Nicolas|Nilton|Noé|Octávio|Orlando|Oscar|Otávio|Paulo|Pedro|Rafael|Raimundo|Renan|Renato|Ricardo|Roberto|Rodrigo|Rogério|Ronaldo|Rubens|Samuel|Sandro|Saulo|Sebastião|Sérgio|Silvio|Tadeu|Thiago|Tiago|Tomás|Ubiratan|Ulisses|Uriel|Valdir|Valter|Vicente|Victor|Vinícius|Vitor|Wagner|Wellington|Wesley|Wilson", "Animal": "abelha|abutre|águia|albatroz|alce|alpaca|andorinha|anta|antílope|aranha|arara|arraia|asno|avestruz|babuíno|bacalhau|baleia|barata|besouro|bezerro|bicho-preguiça|bode|boi|borboleta|búfalo|burro|cabra|cachorro|cágado|camaleão|camelo|camundongo|canário|canguru|capivara|caracol|caramujo|caranguejo|carneiro|carrapato|castor|cavalo|cegonha|centopeia|chimpanzé|cigarra|cisne|coala|cobra|codorna|coelho|coruja|corvo|crocodilo|cupim|dinossauro|doninha|dromedário|dragão-de-komodo|égua|elefante|ema|enguia|esquilo|estrela-do-mar|faisão|falcão|flamingo|foca|formiga|frango|furão|gafanhoto|gaivota|galinha|galo|gambá|ganso|garça|gato|gavião|gazela|gerbo|girafa|gnu|golfinho|gorila|grilo|guaxinim|guepardo|hamster|hiena|hipopótamo|iguana|impala|jabuti|jacaré|jaguatirica|jararaca|javali|jiboia|joaninha|jumento|lagarta|lagartixa|lagarto|lagosta|lambari|leão|leopardo|lebre|lêmure|lesma|lhama|libélula|lince|lobo|lontra|louva-a-deus|lula|macaco|marimbondo|mariposa|marreco|minhoca|mico|morcego|mosca|mosquito|mula|naja|onça|orangotango|orca|ornitorrinco|ostra|ouriço|ovelha|panda|pantera|papagaio|pardal|pato|pavão|peixe|pelicano|percevejo|periquito|pernilongo|peru|pica-pau|pinguim|piolho|piranha|polvo|pombo|pônei|porco|porco-espinho|preá|preguiça|pulga|puma|quati|quero-quero|rã|raposa|ratazana|rato|rena|rinoceronte|robalo|sabiá|sagui|salamandra|salmão|sapo|sardinha|siri|sucuri|suricato|tamanduá|tartaruga|tatu|texugo|tigre|toupeira|touro|truta|tubarão|tucano|urso|urubu|vaca|vaga-lume|veado|vespa|víbora|zebra|zangão", "Fruta": "abacate|abacaxi|abiu|açaí|acerola|ameixa|amora|araçá|banana|bacuri|bergamota|buriti|cacau|cajá|caju|caqui|carambola|cereja|coco|cupuaçu|damasco|figo|framboesa|fruta-do-conde|goiaba|graviola|groselha|guaraná|jabuticaba|jaca|jambo|jenipapo|kiwi|laranja|lichia|lima|limão|maçã|mamão|manga|mangaba|maracujá|marmelo|melancia|melão|mexerica|mirtilo|morango|nectarina|nêspera|noni|pequi|pera|pêssego|physalis|pinha|pitaia|pitanga|pitomba|pomelo|romã|sapoti|seriguela|siriguela|tâmara|tamarindo|tangerina|toranja|tucumã|umbu|uva|uvaia", "Legume ou verdura": "abóbora|abobrinha|acelga|agrião|aipim|aipo|alcachofra|alface|alho|alho-poró|almeirão|aspargo|azedinha|batata|batata-doce|berinjela|beterraba|brócolis|broto|cará|cebola|cebolinha|cenoura|chicória|chuchu|coentro|couve|couve-flor|ervilha|escarola|espinafre|fava|feijão|gengibre|inhame|jiló|lentilha|mandioca|mandioquinha|maxixe|milho|mostarda|nabo|palmito|pepino|pimentão|quiabo|rabanete|repolho|rúcula|salsa|salsão|taioba|tomate|vagem", "Comida": "acarajé|almôndega|angu|arroz|bacalhoada|baião|bife|bobó|brigadeiro|caldo|canja|carne|cachorro-quente|caruru|churrasco|coxinha|croquete|cuscuz|dobradinha|empada|empadão|escondidinho|esfiha|espaguete|estrogonofe|farofa|feijoada|feijão|filé|frango|fricassê|galinhada|hambúrguer|hot-dog|inhame|isca|jabá|kibe|lasanha|linguiça|macarrão|macarronada|maionese|mingau|misto|miojo|moqueca|mortadela|nhoque|nuggets|omelete|ovo|paçoca|pamonha|panqueca|pastel|pão|pato|peixe|pernil|picadinho|picanha|pizza|polenta|purê|quibe|queijo|quiche|rabada|ravióli|risoto|rosbife|salada|salgado|salsicha|sanduíche|sardinha|sarapatel|sopa|strogonoff|sushi|tapioca|torta|torresmo|tutu|vaca-atolada|vatapá|virado|xinxim|yakisoba", "Doce ou sobremesa": "açaí|algodão-doce|alfajor|ambrosia|arroz-doce|bala|balinha|banoffee|beijinho|bem-casado|bolacha|bolo|bombom|brigadeiro|brownie|cajuzinho|canjica|caramelo|cheesecake|chiclete|chocolate|churros|cocada|compota|cookie|cupcake|curau|donut|doce-de-leite|éclair|flã|gelatina|geleia|goiabada|granola|manjar|maria-mole|marrom-glacê|merengue|mousse|olho-de-sogra|pamonha|panetone|pavê|paçoca|pé-de-moleque|picolé|pirulito|pudim|quindim|rapadura|rocambole|romeu-e-julieta|sagu|sonho|sorvete|suspiro|tiramisù|torta|trufa|waffle", "Bebida": "água|aguardente|batida|cachaça|café|caipirinha|caipiroska|capuccino|cappuccino|cerveja|champanhe|chá|chimarrão|chope|chocolate|conhaque|coquetel|drinque|energético|espumante|gim|groselha|guaraná|isotônico|iogurte|kefir|leite|licor|limonada|martini|mate|milkshake|mojito|novo|pinga|ponche|quentão|refresco|refrigerante|rum|saquê|sidra|smoothie|suco|tequila|tereré|uísque|vermute|vinho|vitamina|vodca|whisky", "Cor": "abóbora|açafrão|água-marinha|amarelo|âmbar|ameixa|anil|areia|azul|azul-marinho|bege|bordô|branco|bronze|cáqui|caramelo|carmim|castanho|cereja|chumbo|ciano|cinza|cinzento|cobre|coral|creme|dourado|escarlate|esmeralda|fúcsia|gelo|grafite|índigo|jade|lavanda|laranja|lilás|limão|magenta|mostarda|marfim|marrom|mel|ocre|ouro|pérola|petróleo|pink|prata|prateado|preto|púrpura|rosa|roxo|rubi|salmão|sépia|terracota|tijolo|turquesa|uva|verde|verde-limão|vermelho|vinho|violeta", "Parte do corpo": "abdômen|antebraço|artéria|axila|barriga|bexiga|bíceps|boca|bochecha|braço|cabeça|cabelo|calcanhar|canela|cérebro|cílio|cintura|clavícula|coluna|cotovelo|costas|costela|coração|coxa|crânio|dedo|dente|diafragma|esôfago|estômago|face|fêmur|fígado|garganta|gengiva|glúteo|intestino|joelho|lábio|laringe|língua|mama|mandíbula|mão|maxilar|músculo|nariz|nádega|nervo|nuca|olho|ombro|orelha|osso|ouvido|palma|pálpebra|panturrilha|pâncreas|peito|pele|pé|pescoço|pulmão|pulso|queixo|quadril|rim|rosto|seio|sobrancelha|tendão|testa|tíbia|tornozelo|tórax|traqueia|umbigo|unha|útero|veia|virilha", "Profissão": "açougueiro|administrador|advogado|agricultor|agrônomo|alfaiate|analista|antropólogo|apresentador|arquiteto|arqueólogo|artesão|astronauta|astrônomo|ator|atleta|auditor|babá|bailarino|bancário|barbeiro|barman|bibliotecário|biólogo|bombeiro|borracheiro|cabeleireiro|caixa|camareira|caminhoneiro|cantor|carpinteiro|carteiro|catador|cientista|cinegrafista|cirurgião|chaveiro|chef|confeiteiro|contador|costureira|cozinheiro|dançarino|delegado|dentista|desenhista|designer|detetive|diplomata|diretor|eletricista|empresário|encanador|enfermeiro|engenheiro|escritor|escultor|estilista|farmacêutico|faxineiro|feirante|filósofo|físico|fisioterapeuta|florista|fonoaudiólogo|fotógrafo|frentista|garçom|gari|geógrafo|geólogo|gerente|guarda|guia|historiador|ilustrador|instrutor|investigador|jardineiro|jogador|jornalista|juiz|lavrador|lenhador|locutor|maestro|mágico|manicure|maquiador|marceneiro|marinheiro|mecânico|médico|mergulhador|militar|mineiro|modelo|motorista|motoboy|músico|nutricionista|oculista|odontólogo|operador|ourives|padeiro|palhaço|pastor|pedagogo|pedreiro|pescador|piloto|pintor|pizzaiolo|podólogo|policial|porteiro|professor|programador|promotor|psicólogo|publicitário|químico|radialista|recepcionista|relojoeiro|repórter|salva-vidas|sapateiro|secretário|segurança|serralheiro|sociólogo|soldado|soldador|taxista|técnico|telefonista|tenente|tradutor|treinador|urbanista|vaqueiro|vendedor|veterinário|vidraceiro|vigia|vigilante|zelador|zootecnista", "Esporte": "aeróbica|arco|arremesso|atletismo|automobilismo|badminton|basquete|beisebol|bocha|boliche|boxe|bodyboard|canoagem|capoeira|ciclismo|corrida|críquete|curling|dardos|esgrima|esqui|escalada|futebol|futevôlei|futsal|ginástica|golfe|halterofilismo|handebol|hipismo|hóquei|iatismo|jiu-jitsu|judô|karatê|kitesurf|levantamento|luta|maratona|motocross|mountain-bike|muay-thai|natação|paraquedismo|patinação|pentatlo|pesca|peteca|pilates|polo|queimada|rafting|rapel|remo|rúgbi|rugby|sinuca|skate|snowboard|squash|sumô|surfe|surf|taekwondo|tênis|tiro|trampolim|triatlo|vela|vôlei|voleibol|wakeboard|xadrez", "Instrumento musical": "acordeão|agogô|atabaque|baixo|banjo|bandolim|bateria|berimbau|bombo|bongô|caixa|castanhola|cavaquinho|cello|chocalho|cítara|clarinete|contrabaixo|corneta|cuíca|fagote|flauta|gaita|guitarra|harmônica|harpa|kalimba|maracá|marimba|oboé|ocarina|órgão|pandeiro|piano|piccolo|reco-reco|sanfona|saxofone|sax|sintetizador|surdo|tambor|tamborim|tantã|teclado|timbale|triângulo|trombone|trompa|trompete|tuba|ukulele|viola|violão|violino|violoncelo|xilofone|zabumba", "Meio de transporte": "ambulância|avião|balão|balsa|barca|barco|bicicleta|bonde|bugue|caiaque|caminhão|caminhonete|canoa|carro|carroça|charrete|dirigível|escuna|foguete|fragata|galeão|gôndola|helicóptero|hidroavião|iate|jangada|jato|jegue|jet-ski|kombi|lancha|limusine|locomotiva|metrô|micro-ônibus|monociclo|moto|motocicleta|navio|ônibus|patinete|patins|perua|picape|planador|quadriciclo|riquixá|skate|submarino|táxi|teleférico|trator|trem|trenó|triciclo|trólebus|van|veleiro|vlt", "Marca de carro": "Alfa-Romeo|Aston-Martin|Audi|Bentley|BMW|BYD|Bugatti|Buick|Cadillac|Caoa|Chery|Chevrolet|Chrysler|Citroën|Dacia|Dodge|Ferrari|Fiat|Ford|GM|Gurgel|Honda|Hyundai|Infiniti|Iveco|JAC|Jaguar|Jeep|Kia|Lada|Lamborghini|Land-Rover|Lexus|Lifan|Lincoln|Lotus|Maserati|Mazda|McLaren|Mercedes|Mini|Mitsubishi|Nissan|Opel|Peugeot|Porsche|RAM|Renault|Rolls-Royce|Saab|Seat|Skoda|Smart|Subaru|Suzuki|Tesla|Toyota|Troller|Volkswagen|Volvo", "País": "Afeganistão|África-do-Sul|Albânia|Alemanha|Andorra|Angola|Arábia-Saudita|Argélia|Argentina|Armênia|Austrália|Áustria|Azerbaijão|Bahamas|Bangladesh|Barbados|Bélgica|Belize|Benin|Bielorrússia|Bolívia|Bósnia|Botsuana|Brasil|Bulgária|Burundi|Butão|Cabo-Verde|Camarões|Camboja|Canadá|Catar|Cazaquistão|Chade|Chile|China|Chipre|Colômbia|Congo|Coreia|Costa-Rica|Croácia|Cuba|Dinamarca|Djibuti|Dominica|Egito|Equador|Eritreia|Escócia|Eslováquia|Eslovênia|Espanha|Estados-Unidos|Estônia|Etiópia|Fiji|Filipinas|Finlândia|França|Gabão|Gâmbia|Gana|Geórgia|Granada|Grécia|Guatemala|Guiana|Guiné|Haiti|Holanda|Honduras|Hungria|Iêmen|Índia|Indonésia|Inglaterra|Irã|Iraque|Irlanda|Islândia|Israel|Itália|Jamaica|Japão|Jordânia|Kosovo|Kuwait|Laos|Lesoto|Letônia|Líbano|Libéria|Líbia|Liechtenstein|Lituânia|Luxemburgo|Macedônia|Madagascar|Malásia|Malaui|Maldivas|Mali|Malta|Marrocos|Mauritânia|México|Moçambique|Moldávia|Mônaco|Mongólia|Montenegro|Myanmar|Namíbia|Nepal|Nicarágua|Níger|Nigéria|Noruega|Nova-Zelândia|Omã|Países-Baixos|Panamá|Paquistão|Paraguai|Peru|Polônia|Portugal|Quênia|Quirguistão|Reino-Unido|Romênia|Ruanda|Rússia|Salvador|Samoa|Senegal|Sérvia|Singapura|Síria|Somália|Sri-Lanka|Suazilândia|Sudão|Suécia|Suíça|Suriname|Tailândia|Taiwan|Tanzânia|Tchéquia|Timor-Leste|Togo|Tonga|Trinidad|Tunísia|Turcomenistão|Turquia|Tuvalu|Ucrânia|Uganda|Uruguai|Uzbequistão|Vanuatu|Vaticano|Venezuela|Vietnã|Zâmbia|Zimbábue", "Capital": "Abu-Dhabi|Acra|Adis-Abeba|Amã|Amsterdã|Ancara|Aracaju|Assunção|Atenas|Bagdá|Baku|Bamako|Bangkok|Banguecoque|Belém|Belgrado|Belmopan|Belo-Horizonte|Berlim|Berna|Beirute|Bogotá|Boa-Vista|Brasília|Bratislava|Bruxelas|Bucareste|Budapeste|Buenos-Aires|Cairo|Camberra|Campo-Grande|Caracas|Cardiff|Cartum|Cidade-do-México|Copenhague|Cuiabá|Curitiba|Dacar|Damasco|Dili|Doha|Dublin|Edimburgo|Florianópolis|Fortaleza|Goiânia|Hanói|Havana|Helsinque|Islamabad|Jacarta|Jerusalém|João-Pessoa|Kiev|Kingston|Lagos|La-Paz|Lima|Lisboa|Liubliana|Londres|Luanda|Luxemburgo|Macapá|Maceió|Madri|Manágua|Manaus|Manila|Maputo|Minsk|Mogadíscio|Montevidéu|Moscou|Nairóbi|Natal|Nova-Délhi|Oslo|Otawa|Ottawa|Palmas|Panamá|Paris|Pequim|Porto-Alegre|Porto-Velho|Praga|Praia|Quito|Rabat|Recife|Reiquiavique|Riga|Rio-Branco|Riad|Roma|Salvador|Santiago|Santo-Domingo|São-José|São-Luís|São-Paulo|Sarajevo|Seul|Singapura|Sófia|Estocolmo|Taipé|Tallinn|Tashkent|Tbilisi|Teerã|Teresina|Tóquio|Trípoli|Túnis|Ulan-Bator|Varsóvia|Vaduz|Valeta|Viena|Vientiane|Vilnius|Vitória|Washington|Wellington|Yaoundé|Zagreb", "Estado brasileiro": "Acre|Alagoas|Amapá|Amazonas|Bahia|Ceará|Distrito-Federal|Espírito-Santo|Goiás|Maranhão|Mato-Grosso|Mato-Grosso-do-Sul|Minas-Gerais|Pará|Paraíba|Paraná|Pernambuco|Piauí|Rio-de-Janeiro|Rio-Grande-do-Norte|Rio-Grande-do-Sul|Rondônia|Roraima|Santa-Catarina|São-Paulo|Sergipe|Tocantins", "Cidade brasileira": "Abaetetuba|Águas-de-Lindóia|Alagoinhas|Altamira|Americana|Anápolis|Angra-dos-Reis|Aparecida|Apucarana|Aracaju|Araçatuba|Araguaína|Araraquara|Araras|Araruama|Arapiraca|Atibaia|Bagé|Balneário-Camboriú|Barbacena|Barreiras|Barretos|Bauru|Belém|Belford-Roxo|Belo-Horizonte|Betim|Blumenau|Boa-Vista|Botucatu|Bragança|Brasília|Brusque|Búzios|Cabo-Frio|Cachoeiro|Caicó|Caldas-Novas|Camaçari|Campina-Grande|Campinas|Campo-Grande|Campos|Canela|Canoas|Caraguatatuba|Caruaru|Cascavel|Castanhal|Caxias|Chapecó|Contagem|Corumbá|Cotia|Criciúma|Cubatão|Cuiabá|Curitiba|Diadema|Divinópolis|Dourados|Duque-de-Caxias|Embu|Feira-de-Santana|Florianópolis|Fortaleza|Foz-do-Iguaçu|Franca|Garanhuns|Goiânia|Governador-Valadares|Gramado|Gravataí|Guaíba|Guarapuava|Guarujá|Guarulhos|Ilhéus|Imperatriz|Indaiatuba|Ipatinga|Itabuna|Itajaí|Itapetininga|Itaquaquecetuba|Itu|Jaboatão|Jacareí|Jaraguá|Jaú|Jequié|Ji-Paraná|João-Pessoa|Joinville|Juazeiro|Juiz-de-Fora|Jundiaí|Lages|Lajeado|Lauro-de-Freitas|Limeira|Londrina|Lucas-do-Rio-Verde|Luziânia|Macaé|Macapá|Maceió|Manaus|Marabá|Marília|Maricá|Maringá|Mauá|Mogi-das-Cruzes|Montes-Claros|Mossoró|Natal|Niterói|Nova-Friburgo|Nova-Iguaçu|Novo-Hamburgo|Olinda|Osasco|Ouro-Preto|Palhoça|Palmas|Paranaguá|Parauapebas|Parnaíba|Parintins|Passo-Fundo|Patos|Paulínia|Pelotas|Petrolina|Petrópolis|Pindamonhangaba|Piracicaba|Poços-de-Caldas|Ponta-Grossa|Porto-Alegre|Porto-Seguro|Porto-Velho|Pouso-Alegre|Praia-Grande|Presidente-Prudente|Recife|Resende|Ribeirão-Preto|Rio-Branco|Rio-Claro|Rio-de-Janeiro|Rio-Grande|Rio-Verde|Rondonópolis|Salvador|Santa-Maria|Santarém|Santo-André|Santos|São-Bernardo|São-Carlos|São-Gonçalo|São-José|São-Luís|São-Paulo|São-Vicente|Sete-Lagoas|Sinop|Sobral|Sorocaba|Sumaré|Suzano|Taboão|Taubaté|Teófilo-Otoni|Teresina|Teresópolis|Toledo|Três-Lagoas|Tubarão|Uberaba|Uberlândia|Umuarama|Uruguaiana|Valinhos|Varginha|Viamão|Vila-Velha|Vitória|Vitória-da-Conquista|Volta-Redonda|Votorantim|Xapuri", "Flor ou planta": "açucena|alecrim|amor-perfeito|antúrio|arruda|avenca|azaleia|babosa|bambu|begônia|bromélia|buganvília|cacto|camélia|camomila|capim|cravo|crisântemo|dália|dente-de-leão|erva-cidreira|espada-de-são-jorge|eucalipto|flor-de-lis|gardênia|gerânio|gérbera|girassol|glicínia|hera|hibisco|hortelã|hortênsia|ipê|íris|jasmim|jiboia|lavanda|lírio|lótus|magnólia|malva|manjericão|margarida|maria-sem-vergonha|narciso|orquídea|palmeira|papoula|petúnia|pinheiro|primavera|rosa|samambaia|sálvia|suculenta|tulipa|urtiga|verbena|violeta|vitória-régia|zínia", "Inseto": "abelha|barata|barbeiro|besouro|borboleta|bicho-pau|bicho-da-seda|cigarra|cochonilha|cupim|efemérida|escaravelho|formiga|gafanhoto|grilo|joaninha|lagarta|libélula|louva-a-deus|marimbondo|mariposa|mosca|mosquito|mutuca|percevejo|pernilongo|piolho|pulga|saúva|tanajura|traça|varejeira|vaga-lume|vespa|zangão", "Ave": "águia|albatroz|andorinha|anu|arara|asa-branca|avestruz|azulão|bem-te-vi|beija-flor|cacatua|calopsita|canário|cardeal|carcará|cegonha|cisne|codorna|condor|coruja|corvo|curió|ema|faisão|falcão|flamingo|gaivota|galinha|galo|ganso|garça|gavião|gralha|harpia|íbis|jacu|jaburu|joão-de-barro|maritaca|marreco|martim-pescador|melro|mutum|papagaio|pardal|pato|pavão|pelicano|periquito|peru|pica-pau|pinguim|pintassilgo|pomba|pombo|quero-quero|rolinha|sabiá|saracura|seriema|socó|tico-tico|tucano|tuiuiú|urubu|uirapuru", "Peixe ou bicho do mar": "anchova|água-viva|arenque|arraia|atum|bacalhau|badejo|bagre|baiacu|baleia|beijupirá|cação|camarão|caranguejo|carpa|cavalinha|cavalo-marinho|cherne|coral|corvina|dourado|enguia|espadarte|estrela-do-mar|foca|golfinho|garoupa|guaivira|lagosta|lambari|linguado|lula|marlim|merluza|mexilhão|moreia|namorado|orca|ostra|ouriço-do-mar|pacu|peixe-boi|peixe-espada|pescada|pintado|piranha|pirarucu|polvo|robalo|salmão|sardinha|siri|tainha|tambaqui|tilápia|traíra|truta|tubarão|tucunaré|vieira", "Material escolar": "agenda|apagador|apontador|estojo|borracha|caderno|calculadora|caneta|canetinha|cartolina|clipe|cola|compasso|corretivo|dicionário|esquadro|fichário|fita|giz|grafite|grampeador|guache|lancheira|lápis|lapiseira|livro|marca-texto|mochila|papel|pasta|pincel|post-it|régua|sulfite|tesoura|tinta|transferidor|uniforme", "Coisa da cozinha": "abridor|açucareiro|assadeira|avental|balança|batedeira|bandeja|bule|caçarola|cafeteira|caneca|chaleira|colher|concha|copo|cuscuzeira|descascador|escorredor|escumadeira|espátula|faca|fogão|forma|forno|frigideira|funil|fruteira|garfo|garrafa|geladeira|guardanapo|jarra|leiteira|liquidificador|lixeira|louça|micro-ondas|moedor|xícara|palito|panela|peneira|pia|pilão|pires|pote|prato|quebra-nozes|ralador|rolo|saleiro|sanduicheira|talher|tábua|tampa|taça|tesoura|tigela|torneira|torradeira|travessa", "Móvel ou coisa da casa": "abajur|almofada|aparador|armário|baú|banco|banqueta|beliche|berço|biombo|cabideiro|cadeira|cama|cômoda|colchão|cortina|criado-mudo|cristaleira|escrivaninha|espelho|estante|gaveteiro|guarda-roupa|lustre|mesa|nicho|penteadeira|persiana|poltrona|prateleira|puff|quadro|rack|rede|sapateira|sofá|tapete|travesseiro|vaso", "Eletrodoméstico": "airfryer|aspirador|batedeira|cafeteira|chaleira|churrasqueira|climatizador|coifa|cooktop|depurador|espremedor|ferro|forno|freezer|fritadeira|geladeira|grill|iogurteira|lava-louças|lavadora|liquidificador|micro-ondas|mixer|panela-elétrica|pipoqueira|processador|purificador|refrigerador|sanduicheira|secador|secadora|sorveteira|televisão|torradeira|umidificador|ventilador", "Ferramenta": "alicate|alavanca|arco-de-serra|broca|chave|chave-de-fenda|cinzel|enxada|esmerilhadeira|esquadro|estilete|formão|furadeira|grampo|lima|lixa|lixadeira|machado|marreta|martelo|nível|pá|parafusadeira|pé-de-cabra|pincel|plaina|picareta|prumo|rastelo|régua|serra|serrote|soldador|talhadeira|tesoura|torno|torquês|trena|trincha", "Tempero": "açafrão|alecrim|alho|anis|azeite|canela|cardamomo|cebola|cebolinha|coentro|colorau|cominho|cravo|cúrcuma|curry|endro|erva-doce|estragão|gengibre|gergelim|hortelã|louro|manjericão|manjerona|mostarda|noz-moscada|orégano|páprica|pimenta|pimentão|salsa|sal|sálvia|shoyu|tomilho|urucum|vinagre|wasabi", "Mamífero": "anta|antílope|alce|baleia|bisão|bode|boi|búfalo|burro|cabra|cachorro|camelo|camundongo|canguru|capivara|castor|cavalo|chimpanzé|coala|coelho|cutia|doninha|elefante|esquilo|foca|furão|gambá|gato|girafa|golfinho|gorila|guepardo|hamster|hiena|hipopótamo|javali|jumento|lebre|leão|leopardo|lhama|lobo|lontra|macaco|morcego|mula|onça|orangotango|orca|ornitorrinco|ovelha|paca|panda|pantera|porco|preguiça|puma|quati|raposa|rato|rena|rinoceronte|suricato|tamanduá|tatu|tigre|toupeira|urso|vaca|veado|zebra", "Brinquedo ou jogo": "amarelinha|bambolê|baralho|bilboquê|bola|boliche|boneca|boneco|carrinho|cata-vento|corda|damas|dado|dominó|esconde-esconde|forca|futebol-de-botão|gangorra|ioiô|lego|mímica|massinha|pebolim|peão|peteca|pião|pipa|piscina|pega-pega|pula-corda|quebra-cabeça|rouba-monte|trem|triciclo|uno|videogame|xadrez|xilofone", "Time de futebol": "América|Arsenal|Athletico|Atlético|Avaí|Bahia|Barcelona|Bayern|Benfica|Botafogo|Bragantino|Ceará|Chapecoense|Chelsea|Corinthians|Coritiba|Criciúma|Cruzeiro|CSA|Cuiabá|Flamengo|Fluminense|Fortaleza|Goiás|Grêmio|Guarani|Internacional|Inter|Ipiranga|Juventude|Juventus|Liverpool|Londrina|Manchester|Milan|Náutico|Operário|Palmeiras|Paraná|Paysandu|Ponte-Preta|Porto|Portuguesa|PSG|Real-Madrid|Remo|River|Sampaio|Santa-Cruz|Santos|São-Paulo|Sport|Tottenham|Vasco|Vila-Nova|Vitória|Ypiranga", "Sentimento": "admiração|afeto|agonia|alegria|alívio|amor|angústia|ansiedade|apatia|apego|arrependimento|carinho|ciúme|compaixão|confiança|coragem|culpa|decepção|desânimo|desejo|desespero|desprezo|dor|empatia|encanto|entusiasmo|esperança|euforia|felicidade|frustração|gratidão|humildade|inveja|ira|mágoa|medo|melancolia|nojo|nostalgia|ódio|orgulho|otimismo|paixão|paz|pena|pânico|prazer|preguiça|raiva|remorso|rancor|saudade|satisfação|serenidade|solidão|surpresa|susto|ternura|timidez|tranquilidade|tristeza|vaidade|vergonha", "Calçado ou acessório": "alpargata|anel|bengala|boné|bolsa|bota|brinco|broche|cachecol|carteira|chapéu|chinelo|cinto|colar|coturno|echarpe|gravata|lenço|luva|mocassim|meia|óculos|pantufa|piercing|pulseira|relógio|sandália|sapatilha|sapato|tamanco|tênis|tiara|touca|chuteira|galocha|gorro|bracelete", "Rio, mar ou lago": "Amazonas|Araguaia|Atlântico|Báltico|Cáspio|Danúbio|Eufrates|Ganges|Iguaçu|Índico|Jari|Jordão|Madeira|Mar-Morto|Mar-Negro|Mar-Vermelho|Mediterrâneo|Mississipi|Negro|Nilo|Orinoco|Pacífico|Paraíba|Paraná|Paraguai|Purus|Reno|Sena|Solimões|São-Francisco|Tâmisa|Tapajós|Tejo|Tietê|Titicaca|Tocantins|Uruguai|Volga|Xingu|Yang-Tsé|Juruá|Jaguaribe|Capibaribe|Pinheiros|Guaíba|Paranapanema|Grande|Doce|Pardo|Itajaí", "Pedra ou joia": "ágata|água-marinha|alexandrita|âmbar|ametista|anel|brilhante|brinco|calcita|citrino|coral|cristal|diamante|esmeralda|granito|jade|jaspe|lápis-lazúli|malaquita|mármore|obsidiana|olho-de-tigre|opala|ônix|ouro|pérola|prata|quartzo|rubi|safira|topázio|turmalina|turquesa|zircônia", "Dança ou ritmo": "arrocha|axé|bachata|balé|blues|bolero|bossa-nova|brega|break|cancan|capoeira|carimbó|catira|chachachá|ciranda|coco|country|disco|forró|frevo|funk|gafieira|hip-hop|jazz|lambada|lundu|maracatu|mambo|maxixe|merengue|pagode|piseiro|polca|quadrilha|rap|reggae|reggaeton|rock|salsa|samba|sapateado|sertanejo|swing|tango|tecno|twist|valsa|vaneirão|xaxado|xote|zouk", "Forma geométrica": "cilindro|círculo|cone|cubo|decágono|dodecágono|elipse|eneágono|esfera|estrela|heptágono|hexágono|icosaedro|losango|octaedro|octógono|oval|paralelepípedo|paralelogramo|pentágono|pirâmide|polígono|prisma|quadrado|retângulo|semicírculo|tetraedro|trapézio|triângulo", "Fenômeno da natureza": "arco-íris|aurora|avalanche|brisa|ciclone|chuva|enchente|erosão|eclipse|furacão|garoa|geada|granizo|maremoto|monção|neblina|neve|nevoeiro|onda|orvalho|raio|relâmpago|seca|terremoto|tempestade|tornado|trovão|tsunami|tufão|vendaval|vento|vulcão", "Material (ferro, vidro…)": "aço|acrílico|algodão|alumínio|areia|argila|bambu|borracha|bronze|cimento|cerâmica|chumbo|cobre|concreto|couro|cortiça|cristal|espuma|ferro|fibra|gesso|granito|isopor|juta|lã|latão|linho|madeira|mármore|metal|náilon|nylon|ouro|papel|papelão|pedra|plástico|porcelana|prata|resina|seda|silicone|tecido|tijolo|titânio|vidro|vime|zinco", "Sobrenome": "Abreu|Albuquerque|Almeida|Alves|Amaral|Andrade|Antunes|Araújo|Arruda|Assis|Azevedo|Bandeira|Barbosa|Barros|Batista|Bezerra|Borges|Brandão|Brito|Cabral|Caldeira|Câmara|Campos|Cardoso|Carneiro|Carvalho|Castro|Cavalcanti|Correia|Costa|Cruz|Cunha|Dias|Domingues|Duarte|Esteves|Faria|Farias|Fernandes|Ferraz|Ferreira|Figueiredo|Fonseca|Freitas|Frota|Furtado|Garcia|Gomes|Gonçalves|Guedes|Guimarães|Henriques|Jardim|Lacerda|Leal|Leite|Lima|Lins|Lopes|Macedo|Machado|Magalhães|Maia|Marques|Martins|Matos|Medeiros|Meireles|Melo|Mendes|Mendonça|Miranda|Monteiro|Moraes|Moreira|Mota|Moura|Nascimento|Neves|Nogueira|Nunes|Oliveira|Pacheco|Paiva|Pereira|Peixoto|Pimentel|Pinheiro|Pinto|Pires|Prado|Queiroz|Ramos|Rangel|Rebouças|Rezende|Ribeiro|Rocha|Rodrigues|Sales|Sampaio|Santana|Santiago|Santos|Siqueira|Silva|Silveira|Soares|Souza|Tavares|Teixeira|Toledo|Torres|Uchoa|Valente|Vasconcelos|Vaz|Veloso|Viana|Vieira|Xavier", "Peça de roupa": "agasalho|avental|bata|bermuda|biquíni|blazer|blusa|body|boné|bustiê|calça|calção|camisa|camiseta|camisola|capa|cardigã|casaco|ceroula|colete|cropped|cueca|jaqueta|jardineira|jeans|legging|macacão|maiô|manta|meia|minissaia|moletom|pijama|poncho|quimono|regata|robe|roupão|saia|samba-canção|shorts|sobretudo|sunga|sutiã|suéter|terno|top|touca|túnica|uniforme|vestido", "Árvore": "abacateiro|acácia|amendoeira|angico|araucária|aroeira|baobá|bananeira|bétula|cajueiro|canela|carvalho|castanheira|cedro|cerejeira|coqueiro|embaúba|eucalipto|figueira|flamboyant|goiabeira|ipê|jabuticabeira|jacarandá|jatobá|jequitibá|jaqueira|laranjeira|limoeiro|macieira|mangueira|mogno|oliveira|paineira|palmeira|pau-brasil|pereira|pinheiro|pitangueira|quaresmeira|salgueiro|seringueira|sequoia|sibipiruna|sumaúma|tamarindeiro|umbuzeiro|videira", "Réptil ou anfíbio": "anaconda|cágado|camaleão|cascavel|cobra|crocodilo|coral|dragão-de-komodo|gecko|iguana|jabuti|jacaré|jararaca|jiboia|lagartixa|lagarto|naja|perereca|píton|rã|salamandra|sapo|sucuri|surucucu|tartaruga|teiú|tritão|víbora", "Raça de cachorro": "akita|basset|beagle|bichon|border-collie|boxer|buldogue|bull-terrier|chihuahua|chow-chow|cocker|collie|dachshund|dálmata|doberman|dogue|fila|galgo|golden|husky|labrador|lhasa|maltês|mastim|pastor-alemão|pequinês|pinscher|pit-bull|poodle|pug|rottweiler|salsicha|samoieda|schnauzer|shih-tzu|spitz|terrier|vira-lata|weimaraner|yorkshire", "Material de construção": "aço|areia|argamassa|azulejo|bloco|brita|cal|calha|cano|cimento|cerâmica|concreto|divisória|drywall|esquadria|ferro|forro|gesso|granito|impermeabilizante|janela|laje|lajota|madeira|manta|mármore|massa|parafuso|piso|porcelanato|porta|prego|reboco|rejunte|ripa|sarrafo|selador|telha|tijolo|tinta|treliça|tubo|vergalhão|vidro|viga", "Cômodo ou parte da casa": "adega|área|banheiro|beiral|calçada|chaminé|closet|copa|corredor|cozinha|despensa|edícula|entrada|escada|escritório|garagem|hall|jardim|lareira|lavabo|lavanderia|muro|piscina|porão|portão|quarto|quintal|sacada|sala|sótão|suíte|telhado|terraço|varanda", "Parte do carro": "acelerador|airbag|amortecedor|antena|banco|bateria|bagageiro|buzina|câmbio|capô|carburador|chassi|cinto|embreagem|escapamento|estepe|farol|filtro|freio|para-brisa|para-choque|painel|pedal|pneu|porta-luvas|porta-malas|radiador|retrovisor|roda|teto|vela|velocímetro|volante|limpador|motor|macaco|tanque", "Coisa do banheiro": "algodão|banheira|bidê|box|chuveiro|cotonete|desodorante|descarga|escova|espelho|fio-dental|lixeira|papel-higiênico|pasta|pente|pia|ralo|roupão|sabonete|secador|tapete|toalha|torneira|vaso|xampu|condicionador|barbeador", "Produto de limpeza": "álcool|alvejante|amaciante|balde|cera|cloro|desengordurante|desinfetante|detergente|esponja|flanela|limpa-vidros|lustra-móveis|multiuso|palha-de-aço|pano|removedor|rodo|sabão|saponáceo|vassoura|vinagre|água-sanitária|bucha", "Produto de higiene ou beleza": "absorvente|base|batom|blush|bronzeador|condicionador|creme|delineador|demaquilante|desodorante|esmalte|fio-dental|gel|hidratante|lápis|lixa|máscara|perfume|pó|pomada|protetor|rímel|sabonete|sérum|shampoo|xampu|tônico|talco|tintura", "Salgadinho de festa": "bolinha-de-queijo|canapé|coxinha|croquete|empada|empadinha|enroladinho|esfiha|joelho|kibe|quibe|mini-pizza|minipizza|pastel|pão-de-queijo|risole|risoles|salsicha|sanduíche|torta|trouxinha", "Massa": "canelone|capeletti|espaguete|fettuccine|fusilli|gnocchi|lasanha|linguine|macarrão|nhoque|parafuso|penne|pizza|ravióli|rigatoni|talharim|tortellini", "Pão ou biscoito": "baguete|biscoito|bisnaga|bolacha|brioche|broa|ciabatta|cookie|croissant|cream-cracker|focaccia|pão|pão-de-forma|pão-de-queijo|pão-francês|pão-sírio|rosca|torrada|wafer|waffle|sonho|pretzel|rosquinha", "Grão ou cereal": "amaranto|amendoim|arroz|aveia|centeio|cevada|chia|ervilha|feijão|gergelim|girassol|grão-de-bico|lentilha|linhaça|milho|painço|quinoa|soja|sorgo|trigo", "Planeta ou astro": "Andrômeda|asteroide|cometa|constelação|estrela|galáxia|Júpiter|lua|Marte|Mercúrio|meteoro|Netuno|Órion|Plutão|Saturno|satélite|sol|Terra|Urano|Vênus|Via-Láctea|Sírius", "Matéria escolar": "álgebra|artes|biologia|ciências|educação-física|espanhol|filosofia|física|geografia|geometria|gramática|história|inglês|informática|literatura|matemática|música|português|química|redação|sociologia", "Idioma": "africâner|alemão|árabe|basco|bengali|búlgaro|catalão|chinês|coreano|croata|dinamarquês|esloveno|espanhol|esperanto|finlandês|francês|galês|grego|guarani|hebraico|hindi|holandês|húngaro|indonésio|inglês|irlandês|islandês|italiano|japonês|latim|libras|malaio|mandarim|norueguês|persa|polonês|português|quíchua|romeno|russo|sueco|suaíli|tailandês|tcheco|tupi|turco|ucraniano|urdu|vietnamita", "Nacionalidade": "africano|alemão|americano|angolano|argentino|australiano|austríaco|belga|boliviano|brasileiro|britânico|canadense|chileno|chinês|colombiano|coreano|cubano|dinamarquês|egípcio|equatoriano|escocês|espanhol|finlandês|francês|grego|haitiano|holandês|húngaro|indiano|inglês|iraniano|irlandês|israelense|italiano|jamaicano|japonês|libanês|marroquino|mexicano|moçambicano|nigeriano|norueguês|paraguaio|peruano|polonês|português|romeno|russo|sueco|suíço|tailandês|turco|ucraniano|uruguaio|venezuelano|vietnamita", "Personagem do folclore ou mitologia": "Afrodite|Apolo|Atena|Boitatá|Boto|Caipora|Ciclope|Cuca|Curupira|Dragão|Duende|Fada|Fênix|Gnomo|Hércules|Hermes|Iara|Lobisomem|Medusa|Minotauro|Mula-sem-cabeça|Netuno|Odin|Pégaso|Poseidon|Saci|Sereia|Thor|Unicórnio|Vampiro|Zeus|Bruxa|Gigante|Centauro|Kraken|Negrinho-do-pastoreio|Mapinguari", "Elemento químico": "alumínio|argônio|arsênio|bário|berílio|bismuto|boro|bromo|cádmio|cálcio|carbono|césio|chumbo|cloro|cobalto|cobre|cromo|enxofre|estanho|flúor|fósforo|gálio|germânio|hélio|hidrogênio|iodo|irídio|lítio|magnésio|manganês|mercúrio|molibdênio|neônio|níquel|nitrogênio|ouro|oxigênio|paládio|platina|plutônio|potássio|prata|rádio|radônio|selênio|silício|sódio|titânio|tungstênio|urânio|vanádio|xenônio|zinco", "Unidade de medida": "acre|ampere|arroba|bar|caloria|centímetro|decibel|dúzia|grama|grau|hectare|hertz|hora|joule|kelvin|légua|litro|lúmen|metro|micra|milha|milímetro|minuto|mol|newton|onça|palmo|pascal|pé|pixel|polegada|quilate|quilo|quilograma|quilômetro|segundo|tonelada|volt|watt|jarda", "Moeda": "baht|bitcoin|boliviano|centavo|coroa|cruzeiro|dinar|dólar|dracma|escudo|euro|florim|franco|guarani|iene|iuan|kwanza|libra|lira|marco|metical|peseta|peso|rande|real|rial|rublo|rúpia|shekel|tostão|vintém|won|yuan", "Aplicativo ou site": "Amazon|Bing|Canva|Discord|Duolingo|Facebook|Gmail|Google|iFood|Instagram|Kwai|LinkedIn|Mercado-Livre|Netflix|Nubank|Outlook|Pinterest|Reddit|Shein|Shopee|Snapchat|Spotify|Telegram|Threads|TikTok|Tinder|Twitch|Twitter|Uber|Waze|WhatsApp|Wikipédia|YouTube|Zoom", "Super-herói ou vilão": "Aquaman|Batman|Batgirl|Bane|Capitão-América|Catwoman|Ciclope|Coringa|Demolidor|Doutor-Estranho|Flash|Gavião-Arqueiro|Groot|Hulk|Homem-Aranha|Homem-de-Ferro|Lanterna-Verde|Loki|Magneto|Mulher-Maravilha|Mulher-Gato|Pantera-Negra|Pinguim|Robin|Superman|Super-Homem|Supergirl|Thanos|Thor|Tempestade|Venom|Viúva-Negra|Wolverine|Charada", "Lugar da cidade": "academia|açougue|aeroporto|banca|banco|bar|biblioteca|boate|cartório|catedral|cemitério|cinema|clube|correio|delegacia|escola|estádio|estação|farmácia|feira|floricultura|hospital|hotel|igreja|lanchonete|livraria|loja|mercado|metrô|museu|oficina|padaria|papelaria|parque|peixaria|pizzaria|posto|praça|prefeitura|quitanda|restaurante|rodoviária|shopping|sorveteria|supermercado|teatro|universidade|viaduto|zoológico", "Doença": "alergia|amigdalite|anemia|artrite|asma|bronquite|catapora|caxumba|cólica|conjuntivite|coqueluche|dengue|diabetes|enxaqueca|febre|gastrite|gripe|hepatite|herpes|hipertensão|labirintite|malária|meningite|otite|pneumonia|resfriado|reumatismo|rinite|rubéola|sarampo|sinusite|tendinite|tétano|tosse|tuberculose|úlcera|varíola|virose|zika", "Objeto de escritório": "agenda|arquivo|bloco|calculadora|caneta|carimbo|cadeira|clipe|computador|crachá|envelope|escrivaninha|estilete|etiqueta|fichário|fita|grampeador|impressora|lápis|mesa|monitor|mouse|notebook|papel|pasta|perfurador|post-it|régua|scanner|tesoura|teclado|telefone", "Festa ou data comemorativa": "aniversário|ano-novo|batizado|bodas|carnaval|casamento|chá-de-bebê|comunhão|dia-das-crianças|dia-das-mães|dia-dos-namorados|dia-dos-pais|formatura|finados|halloween|independência|natal|noivado|páscoa|quermesse|réveillon|são-joão|tiradentes|festa-junina|rodeio|oktoberfest", "Tecido": "algodão|brim|cambraia|camurça|cetim|chiffon|chita|couro|crepe|crochê|denim|feltro|flanela|gabardine|jeans|juta|lã|linho|malha|moletom|náilon|nylon|organza|oxford|poliéster|renda|seda|tafetá|tricô|tule|veludo|viscose|voal", "Cantor ou banda brasileira": "Alcione|Anitta|Antônio|Barões|Belo|Bethânia|Biquíni|Calypso|Caetano|Capital-Inicial|Cazuza|Chiclete|Chitãozinho|Djavan|Elis|Erasmo|Fagner|Gal|Gilberto|Gonzaguinha|Gusttavo|Ivete|Jorge-Ben|Jota-Quest|Kid-Abelha|Legião-Urbana|Leonardo|Ludmilla|Luan|Luísa-Sonza|Mamonas|Marília|Marisa-Monte|Milton|Molejo|Negritude|Paralamas|Pitty|Raça-Negra|Raul-Seixas|Roberto-Carlos|Sandy|Seu-Jorge|Simone|Skank|Thiaguinho|Tim-Maia|Titãs|Turma-do-Pagode|Vanessa-da-Mata|Wesley-Safadão|Xuxa|Zeca-Pagodinho|Zezé", "Marca famosa": "Adidas|Apple|Avon|Bauducco|Boticário|Brahma|Casas-Bahia|Coca-Cola|Colgate|Dell|Disney|Fanta|Ford|Garoto|Gillette|Google|Guaraná|Havaianas|Heineken|Honda|Ikea|Itaú|Kibon|Lacta|Lego|LG|Magalu|McDonald's|Microsoft|Natura|Nestlé|Nike|Nissin|Nivea|Nubank|Omo|Pepsi|Puma|Renner|Riachuelo|Samsung|Sadia|Seara|Sony|Toyota|Tramontina|Uber|Volkswagen|Xiaomi|Ypê|Zara", "Ilha ou praia": "Abrolhos|Arraial|Barra|Bonete|Búzios|Cabo-Frio|Camboriú|Canoa-Quebrada|Copacabana|Cumbuco|Fernando-de-Noronha|Florianópolis|Galinhos|Guarujá|Ilhabela|Ilha-Grande|Ipanema|Itacaré|Jericoacoara|Jurerê|Leblon|Maragogi|Marajó|Morro-de-São-Paulo|Pipa|Porto-de-Galinhas|Praia-do-Forte|Trancoso|Ubatuba|Bali|Bahamas|Cancún|Capri|Creta|Havaí|Ibiza|Madagascar|Maldivas|Malta|Mykonos|Santorini|Sicília|Taiti|Zanzibar", "Queijo": "brie|burrata|camembert|catupiry|cheddar|coalho|colonial|cottage|emmental|estepe|gorgonzola|gouda|gruyère|manchego|mascarpone|minas|mussarela|muçarela|parmesão|pecorino|prato|provolone|queijo-do-reino|requeijão|ricota|roquefort", "Molho": "agridoce|alfredo|barbecue|bechamel|bolonhesa|branco|chimichurri|curry|ketchup|madeira|maionese|mostarda|pesto|rosé|shoyu|tártaro|teriyaki|tomate|vinagrete|sugo|quatro-queijos", "Animal da fazenda": "abelha|bezerro|bode|boi|búfalo|burro|cabra|cabrito|carneiro|cavalo|codorna|coelho|égua|faisão|frango|galinha|galo|ganso|jumento|leitão|marreco|mula|novilha|ovelha|pato|pavão|peru|pintinho|porco|potro|touro|vaca|cachorro|gato|cordeiro", "Animal selvagem": "anta|antílope|babuíno|bisão|búfalo|camelo|canguru|capivara|chimpanzé|coala|crocodilo|elefante|gazela|girafa|gnu|gorila|guepardo|hiena|hipopótamo|jacaré|javali|leão|leopardo|lince|lobo|macaco|onça|orangotango|pantera|puma|raposa|rinoceronte|suricato|tamanduá|tatu|texugo|tigre|urso|veado|zebra|jaguatirica|lêmure", "Animal que vive na água": "água-viva|arraia|baleia|bagre|bacalhau|camarão|caranguejo|cavalo-marinho|foca|golfinho|jacaré|lagosta|lontra|lula|moreia|orca|ostra|peixe|peixe-boi|pinguim|piranha|polvo|salmão|sardinha|siri|tartaruga|tubarão|truta|tilápia|hipopótamo|leão-marinho|morsa|estrela-do-mar|ouriço-do-mar", "Coisa que voa": "abelha|águia|andorinha|asa-delta|avião|balão|beija-flor|borboleta|coruja|disco-voador|dirigível|drone|falcão|foguete|gaivota|helicóptero|inseto|joaninha|libélula|mosca|mosquito|morcego|nave|papagaio|paraquedas|pássaro|passarinho|pato|pipa|planador|pomba|urubu|vespa|zangão", "Coisa gelada": "açaí|água|geladeira|gelo|geladinho|gelatina|iceberg|iglu|neve|picolé|pinguim|polo|raspadinha|refrigerante|sacolé|sorvete|suco|freezer|frapê|granizo|milkshake|cerveja|chope|pudim|vento|inverno", "Coisa quente": "brasa|café|caldo|chá|chaleira|chocolate|chuveiro|ferro|fogo|fogão|forno|fogueira|lareira|lava|lâmpada|panela|pimenta|sauna|secador|sol|sopa|vela|verão|vulcão|aquecedor|mingau|quentão", "Coisa redonda": "anel|argola|bambolê|bola|botão|biscoito|bolacha|cd|círculo|dvd|globo|laranja|lua|melancia|moeda|pizza|pneu|prato|relógio|roda|sol|tampa|uva|volante|bolinha|planeta|pandeiro|bacia|tambor|rosquinha", "Coisa da praia": "areia|balde|biquíni|boia|bronzeador|cadeira|canga|castelo|chapéu|chinelo|concha|coqueiro|guarda-sol|mar|maiô|onda|pá|picolé|prancha|protetor|quiosque|rede|salva-vidas|sunga|surfe|toalha|vôlei|barraca|caranguejo|frescobol|óculos", "Coisa de festa junina": "balão|bandeirinha|bolo|canjica|cocada|correio-elegante|curau|fogueira|forró|pamonha|paçoca|pé-de-moleque|pescaria|pipoca|quadrilha|quentão|sanfona|vestido|chapéu|de-palha|milho|maçã-do-amor|arraial|casamento-caipira|bingo", "Coisa de Natal": "anjo|árvore|bola|bolinha|estrela|guirlanda|manjedoura|meia|neve|panetone|papai-noel|peru|pinheiro|pisca-pisca|presente|presépio|rabanada|rena|sino|trenó|vela|ceia|chocolate|tender|amigo-secreto|duende|enfeite", "Coisa que tem no mercado": "açúcar|alface|arroz|azeite|banana|biscoito|bolacha|café|carne|carrinho|cebola|cerveja|chocolate|detergente|farinha|feijão|fruta|frango|iogurte|leite|macarrão|manteiga|margarina|óleo|ovo|pão|papel|queijo|refrigerante|sabão|sal|sacola|suco|tomate|vassoura|vinho|xampu|caixa", "Coisa que tem na geladeira": "água|alface|azeitona|bolo|cenoura|cerveja|chocolate|danone|frango|gelatina|geleia|gelo|iogurte|ketchup|laranja|leite|limão|maionese|manteiga|margarina|melancia|mostarda|ovo|presunto|pudim|queijo|refrigerante|requeijão|salsicha|suco|tomate|uva|vinho", "Coisa que se leva na mala": "bermuda|biquíni|blusa|boné|calça|camisa|camiseta|carregador|casaco|chinelo|cueca|documento|escova|fone|livro|maiô|meia|óculos|pasta|perfume|pijama|remédio|roupa|sabonete|sandália|sapato|shampoo|sunga|tênis|toalha|vestido|xampu", "Presente de aniversário": "anel|bicicleta|boneca|bola|blusa|bolsa|brinco|brinquedo|caneca|carteira|carrinho|celular|chocolate|colar|cueca|flor|fone|jogo|kit|livro|meia|notebook|óculos|perfume|pulseira|relógio|roupa|sapato|skate|tênis|videogame|vinho|vale-presente", "Hobby ou passatempo": "artesanato|bordado|caminhar|cantar|colecionar|costurar|cozinhar|crochê|dançar|desenhar|escrever|fotografar|jardinagem|jogar|ler|meditar|nadar|origami|pedalar|pescar|pintar|quebra-cabeça|surfar|tricô|viajar|xadrez|yoga|ioga|correr|patinar|tocar", "Defeito": "arrogante|avarento|bagunceiro|birrento|chato|ciumento|covarde|desonesto|egoísta|falso|fofoqueiro|grosso|guloso|impaciente|ingrato|invejoso|irritante|lerdo|mal-educado|mentiroso|mesquinho|metido|nervoso|orgulhoso|pão-duro|preguiçoso|rabugento|teimoso|vaidoso|violento", "Qualidade": "alegre|amável|amigo|animado|atencioso|bondoso|calmo|carinhoso|caridoso|confiável|corajoso|criativo|dedicado|divertido|educado|esforçado|esperto|generoso|gentil|honesto|humilde|inteligente|justo|leal|legal|organizado|otimista|paciente|prestativo|responsável|simpático|sincero|talentoso|trabalhador|útil|valente", "Personagem da Turma da Mônica": "Anjinho|Bidu|Cascão|Cebolinha|Chico-Bento|Dorinha|Franjinha|Horácio|Jeremias|Jotalhão|Louco|Luca|Magali|Marina|Milena|Mingau|Mônica|Nimbus|Papa-Capim|Penadinho|Piteco|Rosinha|Sansão|Titi|Xaveco|Zé-Lelé|Capitão-Feio|Do-Contra|Denise|Floquinho", "Personagem de desenho animado": "Aladdin|Ariel|Bambi|Barbie|Bob-Esponja|Branca-de-Neve|Buzz|Cinderela|Dora|Dumbo|Elsa|Fiona|Garfield|Goku|Homer|Jerry|Lula-Molusco|Mickey|Minnie|Moana|Mulan|Naruto|Olaf|Pato-Donald|Patrick|Peppa|Pernalonga|Piu-Piu|Pikachu|Pinóquio|Pluto|Popeye|Rapunzel|Scooby-Doo|Shrek|Simba|Snoopy|Stitch|Tom|Woody|Zé-Colmeia|Pica-Pau|Frajola", "Jogo de tabuleiro ou cartas": "banco-imobiliário|baralho|batalha-naval|buraco|cara-a-cara|canastra|combate|damas|detetive|dominó|gamão|jogo-da-vida|ludo|mico|mancala|paciência|pôquer|scrabble|sueca|tranca|truco|uno|war|xadrez|jenga|dobble|catan|imagem-e-ação", "Sabor de sorvete": "abacaxi|açaí|ameixa|baunilha|cajá|chiclete|chocolate|coco|creme|doce-de-leite|flocos|framboesa|goiaba|graviola|limão|manga|maracujá|menta|milho|morango|napolitano|nata|nozes|passas|pistache|queijo|tapioca|uva|leite-ninho|pavê", "Sabor de pizza": "alho|americana|atum|bacon|baiana|brigadeiro|brócolis|calabresa|camarão|carne-seca|catupiry|champignon|cheddar|chocolate|frango|lombo|marguerita|margherita|mussarela|napolitana|palmito|pepperoni|peperoni|portuguesa|presunto|quatro-queijos|rúcula|toscana|banana|escarola", "Recheio de pastel ou sanduíche": "atum|bacon|banana|calabresa|camarão|carne|catupiry|cheddar|chocolate|frango|hambúrguer|linguiça|mortadela|ovo|palmito|peito-de-peru|pizza|presunto|queijo|salame|salsicha|tomate|vegetariano|requeijão|bauru|goiabada|pernil", "Modelo de carro": "Agile|Argo|Astra|Belina|Brasília|Camaro|Celta|Chevette|Civic|City|Clio|Compass|Corolla|Corsa|Cruze|Del-Rey|Diablo|Duster|Ecosport|Escort|Fiesta|Fit|Focus|Fox|Fusca|Gol|Golf|HB20|Hilux|Jetta|Kicks|Kombi|Logan|March|Marea|Mobi|Monza|Mustang|Onix|Opala|Palio|Passat|Polo|Prisma|Pulse|Punto|Ranger|Renegade|Sandero|Santana|Saveiro|Siena|Spin|Strada|S10|Tempra|Toro|Tracker|Uno|Vectra|Versa|Voyage|Yaris", "Nome de animal de estimação": "Amora|Bidu|Billy|Bob|Bolinha|Bruce|Caramelo|Chico|Cookie|Dino|Duque|Fifi|Flor|Floquinho|Fred|Frida|Lady|Lili|Luna|Mel|Max|Mimi|Nina|Nico|Paçoca|Pipoca|Pingo|Princesa|Rex|Scooby|Simba|Sol|Teca|Thor|Tobby|Totó|Lulu|Zeca|Zeus|Xuxa|Ozzy|Ursinho|Biscoito|Bisteca|Kiara|Belinha|Dudu", "Personagem bíblico": "Aarão|Abel|Abraão|Adão|Ana|Daniel|Davi|Débora|Elias|Esaú|Ester|Eva|Ezequiel|Gabriel|Golias|Isaac|Isaías|Jacó|Jeremias|Jesus|João|Jonas|José|Josué|Judas|Lázaro|Lucas|Marcos|Maria|Marta|Mateus|Miguel|Moisés|Noé|Paulo|Pedro|Raquel|Rute|Salomão|Sansão|Sara|Saul|Tiago|Tomé|Zaqueu", "Jogador de futebol": "Adriano|Alisson|Ademir|Bebeto|Cafu|Casagrande|Careca|Coutinho|Dida|Didi|Djalminha|Edmundo|Ederson|Endrick|Falcão|Firmino|Garrincha|Gérson|Hulk|Jairzinho|Júnior|Kaká|Leonardo|Marta|Neymar|Pelé|Raí|Raphinha|Ricardinho|Rivaldo|Rivellino|Roberto-Carlos|Romário|Ronaldinho|Ronaldo|Rodrygo|Sócrates|Taffarel|Tostão|Vavá|Vini|Vinícius|Zagallo|Zico|Zé-Roberto|Messi|Maradona|Mbappé|Cristiano|Beckham|Zidane", "Objeto que usa eletricidade": "abajur|aspirador|batedeira|cafeteira|carregador|celular|chuveiro|computador|elevador|escova-elétrica|ferro|forno|freezer|geladeira|impressora|lâmpada|liquidificador|micro-ondas|mixer|notebook|rádio|relógio|roteador|secador|tablet|televisão|torradeira|ventilador|videogame|semáforo", "Brinquedo de parque": "balanço|barco-viking|bate-bate|cama-elástica|carrossel|castelo-inflável|escorregador|gangorra|gira-gira|labirinto|montanha-russa|piscina-de-bolinhas|roda-gigante|tirolesa|trem-fantasma|trenzinho|xícara-maluca|kamikaze|tobogã", "Ingrediente de bolo": "açúcar|amido|banana|baunilha|canela|cacau|cenoura|chocolate|coco|creme|farinha|fermento|fubá|laranja|leite|limão|maçã|manteiga|margarina|mel|milho|morango|nozes|óleo|ovo|raspas|rum|uva-passa"};
+const key=s=>norm(s).replace(/-/g,' ').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+const DICT={};for(const [t,w] of Object.entries(DICT_RAW))DICT[t]=new Set(w.split('|').map(key));
+const THEMES=[...Object.keys(DICT),'Verbo'];
+function themeHas(t,L){if(t==='Verbo')return true;let c=0;for(const w of DICT[t])if(w[0]===L&&++c>=2)return true;return false}
+function inDict(t,ans,learned){const k=key(ans);if(!k)return false;if(t==='Verbo')return /(ar|er|ir|or)$/.test(k)&&k.length>=3;
+  const set=DICT[t];const extra=(learned&&learned[t])||[];if(!set)return null;
+  const c=[k,k.replace(/^(o|a|os|as|um|uma) /,''),k.replace(/s$/,''),k.replace(/es$/,''),k.replace(/^(rio|mar|lago|lagoa|oceano) /,''),k.replace(/^(rio|mar|lago|lagoa|oceano) (de |do |da |dos |das )/,'')];
+  return c.some(x=>set.has(x)||extra.includes(x))}
+
+let draft=loadL('ad-draft')||{names:['Jogador 1','Jogador 2','Jogador 3','Jogador 4'],mode:'cel',secs:120,rounds:5};
+if(!draft.sound)draft.sound='sirene';
+let S=null,mode=null,code=null,me=null,ref=null,unsub=null,writing=false,pending=false,db=null,dbState='loading',setupMode='db',screen='home',myHost=null;
+let myAns=Array(10).fill(''),myRound=null,tIdx=0,ansSubs=[],ans={},saveT=null;
+
+/* ---------- som ---------- */
+let ac=null;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function beep(f,t0,d,v=.5){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d-.03);g.gain.linearRampToValueAtTime(0,t+d);o.start(t);o.stop(t+d)}catch(e){}}
+let comp=null;
+function out(){if(!ac)return null;if(!comp){try{comp=ac.createDynamicsCompressor();comp.threshold.value=-30;comp.knee.value=0;comp.ratio.value=12;comp.attack.value=0;comp.release.value=.1;const g=ac.createGain();g.gain.value=2.2;comp.connect(g);g.connect(ac.destination)}catch(e){comp=ac.destination}}return comp}
+const SOUNDS={sirene:'🚨 Sirene',buzina:'📯 Buzina',campainha:'🔔 Campainha de escola',apito:'😗 Apito de juiz',digital:'⏰ Despertador digital',gongo:'🥁 Gongo',fanfarra:'🎺 Fanfarra'};
+function osc(type,f,t0,d,v,dst,ramp){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(ramp)ramp(o.frequency,t0);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.015);g.gain.setValueAtTime(v,t0+d-.04);g.gain.linearRampToValueAtTime(0,t0+d);o.connect(g);g.connect(dst);o.start(t0);o.stop(t0+d+.02);return{o,g}}
+function playSound(name){if(!ac)return;try{const dst=out(),t=ac.currentTime;
+  if(name==='buzina'){for(let k=0;k<3;k++){const t0=t+k*.7,d=k<2?.45:1.1;osc('sawtooth',233,t0,d,1,dst);osc('sawtooth',294,t0,d,.9,dst);osc('square',117,t0,d,.6,dst)}}
+  else if(name==='campainha'){for(let k=0;k<48;k++)osc('square',k%2?988:1175,t+k*.05,.045,1,dst)}
+  else if(name==='apito'){[[0,.18],[.28,.18],[.56,1.1]].forEach(([a,d])=>{const r=osc('sine',2900,t+a,d,1,dst);const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=28;lg.gain.value=180;l.connect(lg);lg.connect(r.o.frequency);l.start(t+a);l.stop(t+a+d)})}
+  else if(name==='digital'){for(let g=0;g<4;g++)for(let k=0;k<4;k++)osc('square',2050,t+g*.7+k*.12,.08,1,dst)}
+  else if(name==='gongo'){[110,220,331,442,587].forEach((f,i)=>{const o=ac.createOscillator(),gn=ac.createGain();o.type='sine';o.frequency.value=f*(1+i*.003);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(1/(i+1),t+.02);gn.gain.exponentialRampToValueAtTime(.001,t+3.2);o.connect(gn);gn.connect(dst);o.start(t);o.stop(t+3.3)})}
+  else if(name==='fanfarra'){[[523,0,.16],[659,.18,.16],[784,.36,.16],[1047,.54,.7],[784,1.3,.16],[1047,1.48,.9]].forEach(([f,a,d])=>{osc('sawtooth',f,t+a,d,.9,dst);osc('square',f/2,t+a,d,.5,dst)})}
+  else{for(let k=0;k<4;k++){for(const type of ['sawtooth','square']){osc(type,650,t+k*.75,.72,1,dst,(fr,t0)=>{fr.linearRampToValueAtTime(1500,t0+.35);fr.linearRampToValueAtTime(650,t0+.7)})}}}
+}catch(e){}}
+function alarm(){playSound((S&&S.sound)||draft.sound||'sirene');try{navigator.vibrate&&navigator.vibrate([500,150,500,150,800])}catch(e){}}
+function tick(){beep(1000,0,.09,.6)}
+function spinSnd(){for(let i=0;i<8;i++)beep(500+i*60,i*.08,.05,.25);beep(1320,.7,.25,.4)}
+let wl=null;async function wake(){try{if('wakeLock'in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&screen==='game')wake()});
+document.addEventListener('pointerdown',unlock,{passive:true});
+
+function go(s){screen=s;for(const k of ['home','setup','pick','game'])$(k).hidden=k!==s;if(s==='game')wake();window.scrollTo(0,0)}
+
+/* ---------- conexão: Firebase (site) ou Claude (prévia) ---------- */
+(async()=>{
+  try{const cfg=window.FIREBASE_CONFIG;if(cfg&&cfg.apiKey&&window.firebase){firebase.initializeApp(cfg);const fs=firebase.firestore();db={doc:p=>fs.doc(p)}}}catch(e){db=null}
+  if(!db){let t;try{const p=(window.claude&&window.claude.use)?window.claude.use('db'):Promise.resolve(null);db=await Promise.race([p,new Promise(r=>t=setTimeout(()=>r(null),20000))])}catch(e){db=null}clearTimeout(t)}
+  dbState=db?'ok':'off';renderHome();
+  const qm=new URLSearchParams(location.search).get('mesa');
+  if(qm&&db&&/^[A-Za-z]{4}$/.test(qm)){history.replaceState(null,'',location.pathname);attach(qm.toUpperCase())}
+})();
+
+function renderHome(){
+  $('dbStat').textContent=dbState==='loading'?'Conectando ao modo online…':dbState==='ok'?'✓ Online: cada jogador usa o próprio celular.':'Modo online indisponível. Dá para jogar com papel e um celular só.';
+  $('bNew').disabled=$('bJoin').disabled=dbState!=='ok';
+  const last=loadL('ad-code');
+  $('bBack').hidden=!(last&&dbState==='ok');if(last)$('bBack').textContent='Voltar à mesa '+last;
+  $('bLocalBack').hidden=!loadL('ad-local');
+}
+$('bNew').onclick=()=>{setupMode='db';go('setup');renderSetup()};
+$('bLocal').onclick=()=>{setupMode='local';go('setup');renderSetup()};
+$('bLocalBack').onclick=()=>{S=loadL('ad-local');if(!S)return;mode='local';me=null;go('game');render()};
+$('bJoin').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(c.length!==4)return toast('Digite o código de 4 letras.');attach(c)};
+$('bBack').onclick=()=>{const c=loadL('ad-code');if(c)attach(c)};
+
+function attach(c){
+  if(!db)return;
+  if(unsub){try{unsub()}catch(e){}unsub=null}
+  mode='db';code=c;ref=db.doc('adedanha/'+c);me=loadL('ad-me-'+c);myHost=loadL('ad-host-'+c);S=null;
+  const sv=loadL('ad-ans-'+c);if(sv){myAns=sv.a;myRound=sv.r}
+  toast('Abrindo mesa '+c+'…');
+  let got=false;const t=setTimeout(()=>{if(!got){toast('Não consegui abrir a mesa. Verifique o código e a internet.');go('home');renderHome()}},10000);
+  try{
+    unsub=ref.onSnapshot(snap=>{
+      if(!snap.exists){if(!(snap.metadata&&snap.metadata.fromCache)){got=true;clearTimeout(t);toast('Mesa '+c+' não encontrada.');go('home');renderHome()}return}
+      got=true;clearTimeout(t);
+      const d=J(snap.data());
+      if(writing&&S&&(d.rev||0)<(S.rev||0))return;
+      const prevStage=S&&S.stage;S=d;saveL('ad-code',c);
+      if(me==null||me>=S.players.length){if(screen!=='pick')go('pick');renderPick();return}
+      const wasLocked=prevLocked;prevLocked=!!S.locked;
+      if(S.stage==='review'&&prevStage==='play'){flushAns(true);if(alarmed!==S.round+':'+S.letter){alarmed=S.round+':'+S.letter;alarm()}}
+      else if(S.locked&&!wasLocked){if(!(S.extra||[]).includes(me))flushAns(true);beep(440,0,.4,.8);beep(330,.45,.5,.8)}
+      if(screen!=='game')go('game');render();
+    },()=>{clearTimeout(t);toast('Sem acesso à mesa. Verifique a internet.');go('home');renderHome()});
+  }catch(e){clearTimeout(t);toast('Falha ao conectar.');go('home')}
+}
+
+/* ---------- configuração ---------- */
+function renderSetup(){
+  const loc=setupMode==='local';if(loc)draft.mode='quadro';
+  $('setupSub').textContent=loc?'Cada um responde no papel; este celular sorteia, cronometra e soma os pontos.':'Cria um código para os outros celulares entrarem';
+  $('cMode').hidden=loc;
+  $('mCel').setAttribute('aria-pressed',draft.mode==='cel');$('mQuadro').setAttribute('aria-pressed',draft.mode==='quadro');
+  $('modeNote').textContent=draft.mode==='cel'?'Cada jogador digita as respostas no celular, um tema por vez. O app confere a letra, acha as repetidas e calcula os pontos.':'Todos os 10 temas aparecem de uma vez para responder no papel ou num quadro. O anfitrião lança os pontos no fim da rodada.';
+  $('pcount').textContent=`Jogadores (${draft.names.length}/10)`;
+  $('plist').innerHTML=draft.names.map((n,i)=>`<div class="row"><input data-i="${i}" value="${esc(n)}" placeholder="Nome" autocomplete="off"><button class="sq" data-up="${i}" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="sq" data-del="${i}" aria-label="Remover" ${draft.names.length>1?'':'disabled'}>✕</button></div>`).join('');
+  $('addP').disabled=draft.names.length>=10;
+  const m=Math.floor(draft.secs/60),s=draft.secs%60;$('vsecs').textContent=m+':'+String(s).padStart(2,'0');$('vrounds').textContent=draft.rounds;
+  $('sndList').innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<div class="snd"><button class="pick" data-snd="${k}" aria-pressed="${draft.sound===k}">${v}${draft.sound===k?' ✓':''}</button><button class="pl" data-play="${k}" aria-label="Ouvir">▶</button></div>`).join('');
+  $('start').textContent=loc?'Começar partida':'Criar mesa';
+}
+$('mCel').onclick=()=>{draft.mode='cel';saveL('ad-draft',draft);renderSetup()};
+$('mQuadro').onclick=()=>{draft.mode='quadro';saveL('ad-draft',draft);renderSetup()};
+$('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){draft.names[i]=e.target.value;saveL('ad-draft',draft)}});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del!==undefined)draft.names.splice(+b.dataset.del,1);
+  if(b.dataset.up!==undefined){const i=+b.dataset.up;[draft.names[i-1],draft.names[i]]=[draft.names[i],draft.names[i-1]]}
+  saveL('ad-draft',draft);renderSetup()});
+$('addP').onclick=()=>{draft.names.push('Jogador '+(draft.names.length+1));saveL('ad-draft',draft);renderSetup()};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,d=+b.dataset.d;const lim={secs:[30,600],rounds:[1,20]}[k];draft[k]=Math.min(lim[1],Math.max(lim[0],draft[k]+d));saveL('ad-draft',draft);renderSetup()});
+$('sndList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unlock();if(b.dataset.play){playSound(b.dataset.play);return}if(b.dataset.snd){draft.sound=b.dataset.snd;saveL('ad-draft',draft);playSound(draft.sound);renderSetup()}});
+$('setupCancel').onclick=()=>{go('home');renderHome()};
+
+function newState(names,cfg,host){
+  return{v:1,mode:cfg.mode,secs:cfg.secs,rounds:cfg.rounds,sound:cfg.sound||'sirene',hostKey:host,players:names.map(n=>({name:n,score:0})),
+    stage:'lobby',round:1,letter:null,usedL:[],themes:[],usedT:[],deadline:null,pausedLeft:null,stopBy:null,reason:'',inv:{},qp:[],history:[],log:[],hist:[],rev:1};
+}
+$('start').onclick=async()=>{
+  unlock();
+  const names=draft.names.map((n,i)=>n.trim()||'Jogador '+(i+1));
+  if(setupMode==='local'){mode='local';me=null;S=newState(names,{...draft,mode:'quadro'},null);saveL('ad-local',S);go('game');render();return}
+  if(!db)return toast('Modo online indisponível.');
+  $('start').disabled=true;
+  try{
+    const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let c;
+    for(let k=0;k<6;k++){c=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.doc('adedanha/'+c).get();if(!s.exists)break}
+    const hk=Math.random().toString(36).slice(2,12);
+    await db.doc('adedanha/'+c).set(newState(names,draft,hk));
+    saveL('ad-me-'+c,null);saveL('ad-host-'+c,hk);attach(c);
+  }catch(e){toast('Não consegui criar a mesa. Tente de novo.')}
+  $('start').disabled=false;
+};
+
+/* ---------- quem é você ---------- */
+function renderPick(){
+  $('pickCode').textContent=code;
+  $('picks').innerHTML=S.players.map((p,i)=>`<button data-me="${i}"></button>`).join('')+'<button data-me="-1" style="font-weight:500;font-size:16px">Só acompanhar</button>';
+  [...$('picks').querySelectorAll('[data-me]')].forEach(b=>{const i=+b.dataset.me;if(i>=0)b.textContent=S.players[i].name});
+}
+$('picks').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;unlock();me=+b.dataset.me;saveL('ad-me-'+code,me);go('game');render()});
+$('swap').onclick=()=>{if(mode==='db'){go('pick');renderPick()}};
+
+/* ---------- estado compartilhado ---------- */
+const nm=i=>S.players[i]?S.players[i].name:'?';
+const isHost=()=>!!S&&(mode==='local'||!S.hostKey||myHost===S.hostKey);
+const cel=()=>S.mode==='cel'&&mode==='db';
+function addLog(s,t){s.log.unshift(t);if(s.log.length>30)s.log.length=30}
+function leftOf(s){if(s.pausedLeft!=null)return s.pausedLeft;if(!s.deadline)return 0;return Math.max(0,(s.deadline-Date.now())/1000)}
+function commit(fn){
+  if(!S)return;const n=J(S),h=J(S);delete h.hist;
+  n.hist=[...(S.hist||[]),JSON.stringify(h)].slice(-6);
+  fn(n);n.rev=(S.rev||0)+1;S=n;render();persist();
+}
+function persist(){
+  if(mode==='local'){saveL('ad-local',S);return}
+  if(!ref)return;if(writing){pending=true;return}
+  writing=true;
+  ref.set(J(S)).then(()=>{writing=false;if(pending){pending=false;persist()}}).catch(()=>{writing=false;pending=false;toast('Falha ao salvar. Verifique a internet.')});
+}
+
+/* ---------- rodada ---------- */
+function draw(){if(!isHost())return;unlock();commit(s=>{
+  let pool=LETTERS.filter(l=>!s.usedL.includes(l));if(!pool.length){s.usedL=[];pool=LETTERS.slice()}
+  s.letter=pool[Math.floor(Math.random()*pool.length)];s.usedL.push(s.letter);
+  const LL=s.letter.toLowerCase();const okT=THEMES.filter(t=>themeHas(t,LL));let tp=okT.filter(t=>!s.usedT.includes(t));if(tp.length<10){s.usedT=s.usedT.slice(-10);tp=okT.filter(t=>!s.usedT.includes(t));if(tp.length<10)tp=okT.slice()}
+  s.themes=shuffle(tp).slice(0,10);if(s.themes.length<10)s.themes.push(...shuffle(THEMES.filter(t=>!s.themes.includes(t))).slice(0,10-s.themes.length));s.usedT=[...s.usedT,...s.themes].slice(-50);
+  s.deadline=Date.now()+s.secs*1000;s.pausedLeft=null;s.stopBy=null;s.reason='';s.inv={};s.qp=s.players.map(()=>0);s.qm=s.players.map(()=>Array(10).fill(''));s.qset=[];s.qconf=[];s.stops=[];s.locked=false;s.extra=[];s.finished=[];
+  const last=s.history[s.history.length-1];s.leaders=[];if(last){const mx=Math.max(...last.pts);if(mx>0)s.leaders=last.pts.map((v,i)=>v===mx?i:-1).filter(i=>i>=0)}
+  s.stage='play';s.autoAt=null;
+  addLog(s,`Rodada ${s.round}: letra ${s.letter}`);
+})}
+function closeRound(s,reason){s.stage='review';s.reason=reason;s.deadline=null;s.pausedLeft=null;s.locked=false;addLog(s,reason)}
+function endRound(reason){commit(s=>{if(s.stage!=='play')return;closeRound(s,reason)})}
+const need=s=>Math.floor(s.players.length/2)+1;
+function filledAll(){return myAns.every(a=>norm(a))}
+function stop(){
+  if(!S||S.stage!=='play'||S.locked)return;
+  if(mode!=='db'){alarm();endRound('🛑 STOP!');return}
+  if(me==null||me<0)return;
+  if(cel()&&!filledAll())return toast('Preencha os 10 temas para poder dar STOP.');
+  flushAns(true);
+  commit(s=>{if(s.stage!=='play'||s.locked||(s.stops||[]).includes(me))return;s.stops=[...(s.stops||[]),me];addLog(s,`${nm(me)} pediu STOP (${s.stops.length} de ${need(s)})`);
+    if(s.stops.length>=need(s)){const extra=(s.leaders||[]).filter(i=>!s.stops.includes(i));
+      if(extra.length){s.locked=true;s.extra=extra;s.finished=[];addLog(s,`STOP da maioria! ${extra.map(nm).join(' e ')} pode${extra.length>1?'m':''} continuar (mais pontos na rodada anterior).`)}
+      else closeRound(s,'🛑 STOP da maioria!')}});
+}
+function finishExtra(){if(me==null||me<0)return;flushAns(true);commit(s=>{if(!s.locked||!s.extra.includes(me)||s.finished.includes(me))return;s.finished.push(me);if(s.extra.every(i=>s.finished.includes(i)))closeRound(s,'🛑 STOP! Quem tinha direito de continuar já terminou.')})}
+function pause(){if(!isHost())return;commit(s=>{if(s.stage!=='play')return;if(s.pausedLeft!=null){s.deadline=Date.now()+s.pausedLeft*1000;s.pausedLeft=null}else{s.pausedLeft=leftOf(s);s.deadline=null}})}
+
+/* respostas do próprio celular */
+function ensureMyRound(){if(!S)return;if(myRound!==S.round+':'+S.letter){myRound=S.round+':'+S.letter;myAns=Array(10).fill('');tIdx=0;saveL('ad-ans-'+code,{r:myRound,a:myAns})}}
+function flushAns(now){
+  if(mode!=='db'||me==null||me<0||!S)return;
+  saveL('ad-ans-'+code,{r:myRound,a:myAns});
+  clearTimeout(saveT);
+  const doIt=()=>{try{db.doc('adedanha/'+code+'/r/'+me).set({k:S.round+':'+S.letter,a:myAns.map(a=>String(a).slice(0,40))})}catch(e){}};
+  if(now)doIt();else saveT=setTimeout(doIt,900);
+}
+/* respostas de todos (correção) */
+let watchKey=null,prevLocked=false;
+function watchAnswers(on){
+  const key=on&&mode==='db'?code+':'+S.round+':'+S.letter:null;if(key===watchKey)return;watchKey=key;
+  ansSubs.forEach(u=>{try{u()}catch(e){}});ansSubs=[];
+  if(!on||mode!=='db')return;
+  S.players.forEach((p,i)=>{try{ansSubs.push(db.doc('adedanha/'+code+'/r/'+i).onSnapshot(sn=>{ans[i]=sn.exists?J(sn.data()):null;if(S&&S.stage==='review')render()}))}catch(e){}});
+}
+function answersOf(i){const d=ans[i];return d&&d.k===S.round+':'+S.letter?d.a:null}
+const key2=s=>key(s).replace(/^(o|a|os|as|um|uma) /,'').replace(/s$/,'');
+function scoreCel(s){
+  const L=norm(s.letter),pts=s.players.map(()=>0),cells={};
+  for(let t=0;t<10;t++){
+    const valid=[];
+    s.players.forEach((p,i)=>{const a=answersOf(i);const v=a?norm(a[t]):'';const key=i+'-'+t;
+      const raw=a?a[t]:'';const letterOk=!!v&&v[0]===L.toLowerCase();let unk=false;
+      let ok=letterOk;if(ok){const d=inDict(s.themes[t],raw,s.learned);if(d===false){ok=false;unk=true}}
+      if(s.inv[key]!=null){ok=!!v&&s.inv[key];unk=false}
+      cells[key]={v:key2(raw),ok,unk,bad:!!v&&!letterOk};if(ok)valid.push(i)});
+    valid.forEach(i=>{const same=valid.filter(j=>cells[j+'-'+t].v===cells[i+'-'+t].v).length;const pt=same>1?5:10;cells[i+'-'+t].pt=pt;pts[i]+=pt});
+  }
+  return{pts,cells};
+}
+function toggleInv(k,cur){if(!isHost())return;commit(s=>{s.inv[k]=!cur;const [i,t]=k.split('-').map(Number);const a=answersOf(i);const w=a?key(a[t]):'';const th=s.themes[t];
+  if(w&&th&&th!=='Verbo'){s.learned=s.learned||{};const L=s.learned[th]=s.learned[th]||[];if(!cur){if(!L.includes(w)){L.push(w);addLog(s,`“${a[t]}” entrou no dicionário de ${th}`)}}else s.learned[th]=L.filter(x=>x!==w)}})}
+function applyRound(s){const isCel=s.mode==='cel'&&mode==='db';const sc=isCel?scoreCel(s):null;const pts=isCel?sc.pts:s.qp.slice();
+  s.players.forEach((p,i)=>p.score+=pts[i]||0);const rec={round:s.round,letter:s.letter,pts};
+  if(isCel){rec.themes=s.themes.slice();rec.ans=s.players.map((p,i)=>(answersOf(i)||[]).map(a=>String(a||'').slice(0,40)));rec.pt=s.players.map((p,i)=>s.themes.map((t,ti)=>{const c=sc.cells[i+'-'+ti]||{};return c.ok?c.pt:c.unk?-1:0}))}
+  s.history.push(rec);
+  addLog(s,`Rodada ${s.round} (${s.letter}): `+s.players.map((p,i)=>`${p.name} +${pts[i]||0}`).join(', '));
+  if(s.round>=s.rounds){s.stage='end'}else{s.round++;s.stage='lobby';s.autoAt=Date.now()+6000}s.letter=null;s.themes=[];s.inv={};s.qp=[];s.okp=[]}
+function confirmRound(){if(!isHost())return;commit(s=>{if(s.stage==='review')applyRound(s)})}
+function okMine(){if(me==null||me<0)return;commit(s=>{if(s.stage!=='review')return;s.okp=s.okp||[];if(!s.okp.includes(me))s.okp.push(me);addLog(s,`${nm(me)} confirmou os pontos`);if(s.players.every((p,i)=>s.okp.includes(i)))applyRound(s)})}
+const OPEN=new Set([0]);
+const MKP={ok:10,rep:5,x:0};
+function qMark(i,t,k){const n=S.players.length;if(!(mode==='local'||isHost()||(me===(i+1)%n&&!(S.qconf||[])[i])))return;commit(s=>{s.qm=s.qm||s.players.map(()=>Array(10).fill(''));const r=s.qm[i];r[t]=r[t]===k?'':k;s.qp[i]=r.reduce((a,v)=>a+(MKP[v]||0),0);s.qset=s.qset||[];s.qset[i]=true})}
+function qConfirm(i){const n=S.players.length;if(me!==(i+1)%n)return;commit(s=>{const r=(s.qm||[])[i]||[];if(r.filter(Boolean).length<10)return;s.qconf=s.qconf||[];s.qconf[i]=true;addLog(s,`${nm(me)} confirmou a pontuação de ${nm(i)}: ${s.qp[i]||0}`);if(s.players.every((p,j)=>s.qconf[j]))applyRound(s)})}
+function qAdd(i,d){const n=S.players.length;if(!(mode==='local'||isHost()||me===(i+1)%n))return;commit(s=>{s.qp[i]=Math.max(0,(s.qp[i]||0)+d);s.qset=s.qset||[];s.qset[i]=true})}
+
+/* relógio */
+let alarmed=null,lastLetter=null,lastTick=null,drawing=false;
+setInterval(()=>{
+  if(screen==='game'&&S&&S.stage==='lobby'&&S.autoAt){const r=Math.max(0,Math.ceil((S.autoAt-Date.now())/1000));const c=$('cd');if(c)c.textContent=r+' s';if(r<=0&&isHost()&&!drawing){drawing=true;draw();setTimeout(()=>drawing=false,3000)}}
+  if(screen!=='game'||!S||S.stage!=='play')return;
+  if(S.deadline&&S.pausedLeft==null&&Date.now()>=S.deadline&&alarmed!==S.deadline&&alarmed!==S.round+':'+S.letter){alarmed=S.round+':'+S.letter;alarm();flushAns(true);if(isHost())endRound('⏰ Tempo esgotado!')}
+  drawClock();
+},250);
+function drawClock(){const el=$('clk');if(!el)return;const L=leftOf(S),s=Math.ceil(L);el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');el.className='clock'+(s<=0?' over':s<=15?' warn':'');const b=$('clkBar');if(b)b.style.width=Math.max(0,L/S.secs*100)+'%';const p=$('bPause');if(p)p.textContent=S.pausedLeft!=null?'▶ Seguir':'⏸ Pausar'}
+
+/* ---------- tela ---------- */
+function render(){
+  if(!S||screen!=='game')return;
+  $('swap').hidden=$('inv2').hidden=mode!=='db';
+  $('meInfo').innerHTML=mode==='db'?`Mesa <b>${esc(code)}</b> · ${me>=0?'Você: <b>'+esc(nm(me))+'</b>':'Acompanhando'}`:'<b>Adedanha</b> · papel e um celular';
+  watchAnswers(S.stage==='review'&&S.mode==='cel');
+  const st=$('stage');let h='';const hadFocus=document.activeElement&&document.activeElement.id==='ansIn';
+  if(S.stage==='lobby'){
+    h=`<div class="card wait"><div class="lbl">Rodada ${S.round} de ${S.rounds}${S.round>1?' · os pontos vão somando até o fim':''}</div><div style="font-size:26px;font-weight:900;margin:6px 0 14px">${S.autoAt?'Próxima rodada em <span id="cd"></span>':isHost()?'Pronto para sortear?':'Aguardando o anfitrião sortear a letra'}</div>${isHost()?`<button class="go" id="bDraw">🎲 ${S.autoAt?'Sortear agora':'Sortear letra e temas'}</button>`:''}</div>`;
+  }else if(S.stage==='play'){
+    const pop=lastLetter!==S.round+S.letter;if(pop){lastLetter=S.round+S.letter;spinSnd()}
+    h=`<div class="head"><div class="letter${pop?' pop':''}">${esc(S.letter)}</div><div class="tinfo"><div class="lbl">Rodada ${S.round} de ${S.rounds} · palavras com ${esc(S.letter)}</div><span id="clk" class="clock"></span><div class="bar"><i id="clkBar"></i></div></div></div>`;
+    const stops=S.stops||[],voted=stops.includes(me),locked=!!S.locked,canGo=locked&&(S.extra||[]).includes(me)&&!(S.finished||[]).includes(me);
+    if((S.leaders||[]).length&&!locked)h+=`<p class="lbl" style="text-align:center;margin:-4px 0 10px">⭐ ${S.leaders.map(i=>esc(nm(i))).join(' e ')} fez${S.leaders.length>1?'eram':''} mais pontos na rodada anterior e pode${S.leaders.length>1?'m':''} continuar depois do STOP.</p>`;
+    if(locked)h+=`<div class="card" style="background:var(--red);color:#fff;text-align:center"><b style="font-size:20px">STOP da maioria!</b><div>${canGo?'Você tem direito de continuar. Toque em <b>Terminei</b> quando acabar.':'Aguardando '+S.extra.filter(i=>!(S.finished||[]).includes(i)).map(i=>esc(nm(i))).join(' e ')+' terminar.'}</div>${canGo?'<button class="go" id="bFin" style="background:#fff;color:var(--red);box-shadow:none;margin-top:10px">Terminei</button>':''}</div>`;
+    const stopBtn=mode==='db'?`<button class="stop" id="bStop" STOPDIS>STOP</button><p class="lbl" style="text-align:center;margin:-8px 0 14px">${voted?'Você pediu STOP. ':''}Pedidos de STOP: ${stops.length} de ${need(S)} necessários STOPHINT</p>`:`<button class="stop" id="bStop">STOP</button>`;
+    if(cel()&&me>=0){
+      ensureMyRound();
+      const ro=locked&&!canGo;
+      h+=`<div class="theme"><div class="tn">Tema ${tIdx+1} de 10</div><div class="tt"></div><input id="ansIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="Com ${esc(S.letter)}…" ${ro?'disabled':''}></div>
+        <div class="nav"><button id="bPrev" ${tIdx?'':'disabled'}>◀ Anterior</button><button id="bNextT">${tIdx<9?'Próximo ▶':'Primeiro ▶'}</button></div>
+        <div class="chips">${myAns.map((a,i)=>`<button data-t="${i}" class="${norm(a)?'f':''} ${i===tIdx?'c':''}">${i+1}</button>`).join('')}</div>
+        ${locked?'':stopBtn.replace('STOPDIS',filledAll()&&!voted?'':'disabled').replace('STOPHINT',filledAll()?'':'. O STOP libera com os 10 temas preenchidos.')}`;
+    }else{
+      h+=`<ul class="tlist">${S.themes.map((t,i)=>`<li><span>${i+1}</span><em style="font-style:normal" data-th="${i}"></em></li>`).join('')}</ul>${locked?'':stopBtn.replace('STOPDIS',voted||me==null||me<0?'disabled':'').replace('STOPHINT','')}`;
+    }
+    if(isHost())h+=`<div class="foot" style="margin-bottom:14px"><button id="bPause">⏸ Pausar</button><button id="bEnd">Encerrar rodada</button></div>`;
+  }else if(S.stage==='review'){
+    h=`<div class="card" style="text-align:center"><div class="lbl">Rodada ${S.round} · letra</div><div style="font-size:52px;font-weight:900;line-height:1;color:var(--red)">${esc(S.letter)}</div><div style="font-weight:800;margin-top:6px">${esc(S.reason)}</div></div>`;
+    if(S.mode==='cel'&&mode==='db'){
+      const sc=scoreCel(S),missing=S.players.map((p,i)=>i).filter(i=>!answersOf(i));
+      h+=`<p class="lbl" style="text-align:center;margin:0 0 8px">Respostas de todos os jogadores, tema por tema:</p>`;
+      if(missing.length)h+=`<p class="lbl" style="text-align:center">Aguardando respostas de: ${missing.map(i=>esc(nm(i))).join(', ')}</p>`;
+      h+=`<div class="card"><div class="lbl">Pontos desta rodada</div>${S.players.map((p,i)=>`<div class="sc"><span class="n">${esc(p.name)}</span><span class="pt">+${sc.pts[i]}</span></div>`).join('')}</div>`;
+      h+=`<p class="lbl" style="text-align:center">Correção automática pelo dicionário: certa 10 · repetida 5 (acentos não contam) · em branco, outra letra ou errada 0 · ❓ não está no dicionário (vale 0 até o anfitrião validar).${isHost()?'<br>Toque numa resposta para anular ou validar. O que você validar entra no dicionário.':''}</p>`;
+      h+=S.themes.map((t,ti)=>`<div class="rv"><h3>${ti+1}. ${esc(t)}</h3>${S.players.map((p,i)=>{const c=sc.cells[i+'-'+ti]||{};const a=answersOf(i);const raw=a?a[ti]:'';return `<button class="ans ${c.ok?'':'bad'}" data-k="${i}-${ti}" data-ok="${c.ok?1:0}" ${isHost()?'':'disabled style="opacity:1"'}><span class="who">${esc(p.name)}</span><span class="a">${raw?esc(raw):'—'}</span><span class="p ${c.ok?'p'+c.pt:c.unk?'pq':'p0'}">${c.ok?c.pt:c.unk?'❓':0}</span></button>`}).join('')}</div>`).join('');
+    }else{
+      h+=`<ul class="tlist" style="font-size:16px">${S.themes.map((t,i)=>`<li style="font-size:16px"><span>${i+1}</span>${esc(t)}</li>`).join('')}</ul>`;
+      const n=S.players.length,scorer=i=>(i+1)%n,qc=S.qconf||[],canQ=i=>mode==='local'||isHost()||(me===scorer(i)&&!qc[i]);
+      const mine=mode==='db'&&me>=0?S.players.map((p,i)=>i).filter(i=>scorer(i)===me):[];
+      const qm=S.qm||S.players.map(()=>Array(10).fill(''));
+      h+=`<p class="lbl" style="text-align:center;margin:0 0 8px">${mode==='local'?'Marque cada resposta de cada jogador.':mine.length?'Você marca as respostas de '+mine.map(i=>esc(nm(i))).join(' e ')+'. O anfitrião pode corrigir.':'Cada jogador marca as respostas de quem está antes dele na lista.'}<br>✓ certa = 10 · ⇄ repetida = 5 · ✗ errada = 0</p>`;
+      h+=S.players.map((p,i)=>{const m=qm[i]||[],done=m.filter(Boolean).length,open=mode==='local'?OPEN.has(i):mine.includes(i);
+        return `<details class="qd" data-qd="${i}" ${open?'open':''}><summary><span class="n">${esc(p.name)}${mode==='db'?`<small class="lbl" style="display:block">${qc[i]?'✅ confirmado por ':'marcado por '}${esc(nm(scorer(i)))} · ${done}/10</small>`:`<small class="lbl" style="display:block">${done}/10 marcadas</small>`}</span><b class="qt">${S.qp[i]||0}</b></summary>
+        ${S.themes.map((t,ti)=>`<div class="qr"><span class="qn">${ti+1}. ${esc(t)}</span>${canQ(i)?['ok','rep','x'].map(k=>`<button class="mk mk-${k}${m[ti]===k?' on':''}" data-m="${i}-${ti}-${k}" aria-label="${k==='ok'?'Certa':k==='rep'?'Repetida':'Errada'}">${k==='ok'?'✓':k==='rep'?'⇄':'✗'}</button>`).join(''):`<span class="mk mk-${m[ti]||'none'} on">${m[ti]==='ok'?'✓':m[ti]==='rep'?'⇄':m[ti]==='x'?'✗':'·'}</span>`}</div>`).join('')}${mode==='db'&&me===scorer(i)&&!qc[i]?`<div style="padding:10px 14px 14px"><button class="go green" data-qc="${i}" ${done<10?'disabled':''} style="font-size:17px;min-height:52px">Confirmar pontos de ${esc(p.name)}</button>${done<10?'<p class="lbl" style="text-align:center;margin:6px 0 0">Marque as 10 respostas para confirmar.</p>':''}</div>`:''}${mode==='db'&&qc[i]&&me===scorer(i)&&!isHost()?'<p class="lbl" style="text-align:center;margin:0;padding:8px 14px 12px">Confirmado. Agora só o anfitrião pode alterar.</p>':''}</details>`}).join('');
+      if(mode==='db'&&isHost()){const pend=S.players.map((p,i)=>i).filter(i=>!qc[i]);if(pend.length)h+=`<p class="lbl" style="text-align:center">Falta confirmar: ${pend.map(i=>esc(nm(i))).join(', ')}</p>`}
+    }
+    if(mode==='local')h+=`<button class="go green" id="bConfirm" style="margin-bottom:14px">Confirmar pontos</button>`;
+    else if(S.mode==='cel'){const okp=S.okp||[],pend=S.players.map((p,i)=>i).filter(i=>!okp.includes(i));
+      if(me>=0)h+=okp.includes(me)?`<p class="lbl" style="text-align:center">✅ Você confirmou. ${pend.length?'Aguardando: '+pend.map(i=>esc(nm(i))).join(', '):''}</p>`:`<button class="go green" id="bOk" style="margin-bottom:8px">Confirmar pontos</button><p class="lbl" style="text-align:center;margin:0 0 12px">A próxima rodada começa quando todos confirmarem.${pend.length?' Faltam: '+pend.map(i=>esc(nm(i))).join(', '):''}</p>`;
+      if(isHost()&&pend.length)h+=`<button id="bConfirm" style="width:100%;margin-bottom:14px">Avançar sem esperar todos</button>`}
+    else{if(isHost()&&S.players.some((p,i)=>!(S.qconf||[])[i]))h+=`<p class="lbl" style="text-align:center;margin:0 0 8px">A próxima rodada começa quando todas as pontuações forem confirmadas.</p><button id="bConfirm" style="width:100%;margin-bottom:14px">Avançar sem esperar todos</button>`}
+  }else if(S.stage==='end'){
+    const top=Math.max(...S.players.map(p=>p.score));const win=S.players.filter(p=>p.score===top).map(p=>p.name).join(' & ');
+    const rk=S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);const md=['🥇','🥈','🥉'];
+    h=`<div class="card wait"><div style="font-size:60px">🏆</div><div class="lbl">Vencedor${win.includes('&')?'es':''}</div><div id="winN" style="font-size:32px;font-weight:900"></div><div class="lbl">${top} pontos em ${S.history.length} rodada${S.history.length===1?'':'s'}</div></div>
+    <div class="card"><div class="lbl" style="margin-bottom:4px">Ranking final</div>${rk.map((p,k)=>`<div class="sc"><span style="width:30px;font-size:${k<3?22:15}px;font-weight:800">${md[k]||(k+1)+'º'}</span><span class="n">${esc(p.name)}</span><span class="pt">${p.score}</span></div>`).join('')}</div>
+    <div class="card" style="overflow-x:auto"><div class="lbl" style="margin-bottom:6px">Pontos por rodada</div><table class="rt"><thead><tr><th>Rodada</th>${S.players.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${S.history.map(r=>`<tr><td>${r.round} · ${esc(r.letter)}</td>${S.players.map((p,i)=>`<td>${r.pts[i]||0}</td>`).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td>${S.players.map(p=>`<td>${p.score}</td>`).join('')}</tr></tbody></table></div>`+
+    (S.history.some(r=>r.ans)?`<div class="lbl" style="margin:4px 0 8px">Respostas de cada rodada</div>`+S.history.filter(r=>r.ans).map(r=>`<details class="qd"><summary><span class="n">Rodada ${r.round} · letra ${esc(r.letter)}</span></summary>${r.themes.map((t,ti)=>`<div class="rv" style="margin:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line)"><h3>${ti+1}. ${esc(t)}</h3>${S.players.map((p,i)=>{const a=(r.ans[i]||[])[ti]||'';const v=(r.pt[i]||[])[ti];return `<div class="ans" style="cursor:default"><span class="who">${esc(p.name)}</span><span class="a">${a?esc(a):'—'}</span><span class="p ${v>0?'p'+v:v<0?'pq':'p0'}">${v>0?v:v<0?'❓':0}</span></div>`}).join('')}</div>`).join('')}</details>`).join(''):'');
+  }
+  st.innerHTML=h;
+  const wn=$('winN');if(wn){const top=Math.max(...S.players.map(p=>p.score));wn.textContent=S.players.filter(p=>p.score===top).map(p=>p.name).join(' & ')}
+  st.querySelectorAll('[data-th]').forEach(el=>el.textContent=S.themes[+el.dataset.th]);
+  const tt=st.querySelector('.theme .tt');if(tt)tt.textContent=S.themes[tIdx];
+  const inp=$('ansIn');
+  if(inp){inp.value=myAns[tIdx]||'';
+    inp.oninput=()=>{myAns[tIdx]=inp.value;flushAns(false);const ch=st.querySelector(`[data-t="${tIdx}"]`);if(ch)ch.classList.toggle('f',!!norm(inp.value));const b=$('bStop');if(b)b.disabled=!filledAll()};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();goTheme((tIdx+1)%10)}};
+  }
+  if(inp&&hadFocus){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}}
+  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn};
+  on('bDraw',draw);on('bStop',stop);on('bPause',pause);on('bEnd',()=>{flushAns(true);endRound('Rodada encerrada pelo anfitrião.')});on('bFin',finishExtra);on('bConfirm',confirmRound);on('bOk',okMine);
+  on('bPrev',()=>goTheme(tIdx-1));on('bNextT',()=>goTheme((tIdx+1)%10));
+  st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>goTheme(+b.dataset.t));
+  st.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>toggleInv(b.dataset.k,b.dataset.ok==='1'));
+  st.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>qAdd(+b.dataset.q,+b.dataset.d));
+  st.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>qConfirm(+b.dataset.qc));
+  st.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [i,t,k]=b.dataset.m.split('-');qMark(+i,+t,k)});
+  st.querySelectorAll('details[data-qd]').forEach(d=>d.ontoggle=()=>{const i=+d.dataset.qd;if(d.open)OPEN.add(i);else OPEN.delete(i)});
+  drawClock();
+  const r=S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
+  $('scTitle').textContent=`Placar · rodada ${Math.min(S.round,S.rounds)} de ${S.rounds}`;
+  $('score').innerHTML=r.map((p,k)=>`<div class="sc"><span class="lbl" style="width:26px">${k+1}º</span><span class="n" data-n="${p.i}"></span><span class="pt">${p.score}</span></div>`).join('');
+  $('score').querySelectorAll('[data-n]').forEach(el=>el.textContent=nm(+el.dataset.n)+(mode==='db'&&+el.dataset.n===me?' (você)':''));
+  $('log').innerHTML=S.log.length?S.log.slice(0,10).map(l=>`<li>${esc(l)}</li>`).join(''):'<li>Nenhuma rodada ainda.</li>';
+  $('restart').hidden=!isHost();
+}
+function goTheme(i){if(i<0||i>9)return;const inp=$('ansIn');if(inp)myAns[tIdx]=inp.value;tIdx=i;flushAns(false);render();const n=$('ansIn');if(n)n.focus()}
+
+function twoTap(btn,label,fn){let armed=false,t;btn.onclick=()=>{if(armed){clearTimeout(t);armed=false;btn.textContent=label;fn();return}armed=true;btn.textContent='Toque de novo';t=setTimeout(()=>{armed=false;btn.textContent=label},3000)}}
+twoTap($('restart'),'Nova partida',()=>{if(!isHost())return;commit(s=>{const f=newState(s.players.map(p=>p.name),{mode:s.mode,secs:s.secs,rounds:s.rounds,sound:s.sound},s.hostKey);f.usedL=s.usedL;f.usedT=s.usedT;f.learned=s.learned||{};Object.keys(s).forEach(k=>{if(k!=='hist'&&k!=='rev')delete s[k]});Object.assign(s,f,{hist:s.hist,rev:s.rev});addLog(s,'Nova partida')})});
+$('leave').onclick=()=>{if(unsub){try{unsub()}catch(e){}unsub=null}watchAnswers(false);S=null;mode=null;ref=null;go('home');renderHome()};
+
+/* convite e instalação */
+function invite(){if(!code)return;const url=location.origin+location.pathname+'?mesa='+code;const text='Entre na mesa '+code+' da Adedanha';
+  if(navigator.share){navigator.share({title:'Adedanha',text,url}).catch(()=>{})}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text+': '+url).then(()=>toast('Convite copiado!'),()=>toast('Código: '+code))}else toast('Código: '+code)}
+document.querySelectorAll('.invite').forEach(b=>b.onclick=invite);
+let instEvt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const onSite=location.protocol==='https:'&&!/claude/.test(location.hostname);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('bInstall').hidden=standalone()});
+window.addEventListener('appinstalled',()=>{$('bInstall').hidden=true;$('instHelp').hidden=true;toast('App instalado!')});
+if(onSite&&!standalone())$('bInstall').hidden=false;
+$('bInstall').onclick=async()=>{
+  if(instEvt){instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;return}
+  $('instText').innerHTML=isIOS?'1. Abra este link no <b>Safari</b> (não pelo WhatsApp nem pelo Chrome).<br>2. Toque nos <b>três pontinhos •••</b> na barra de baixo (em iPhones mais antigos, direto no quadrado com seta ↑).<br>3. Toque em <b>Compartilhar</b> e role a lista até <b>Adicionar à Tela de Início</b> (se não aparecer, toque em <b>Ver mais</b>).<br>4. Deixe ligado <b>Abrir como app web</b> e toque em <b>Adicionar</b>.':'No <b>Chrome</b>, toque no menu <b>⋮</b> (canto superior direito) e depois em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.';
+  $('instHelp').hidden=false;$('instHelp').scrollIntoView({behavior:'smooth',block:'center'})};
+
+go('home');renderHome();
+if('serviceWorker'in navigator&&onSite)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
