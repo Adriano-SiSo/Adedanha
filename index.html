@@ -220,6 +220,9 @@ span.mk{min-height:34px;width:38px}span.mk-none{opacity:.4}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const J=o=>JSON.parse(JSON.stringify(o));
+/* O Firestore recusa listas dentro de listas (ex.: respostas por jogador). O estado vai como texto JSON. */
+const enc=s=>({j:JSON.stringify(s),rev:s.rev||0});
+const dec=d=>d&&typeof d.j==='string'?JSON.parse(d.j):d;
 function loadL(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function saveL(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let tT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tT);tT=setTimeout(()=>el.hidden=true,3500)}
@@ -270,7 +273,7 @@ function go(s){screen=s;for(const k of ['home','setup','pick','game'])$(k).hidde
 
 /* ---------- conexão: Firebase (site) ou Claude (prévia) ---------- */
 (async()=>{
-  try{const cfg=window.FIREBASE_CONFIG;if(cfg&&cfg.apiKey&&window.firebase){firebase.initializeApp(cfg);const fs=firebase.firestore();db={doc:p=>fs.doc(p)}}}catch(e){db=null}
+  try{const cfg=window.FIREBASE_CONFIG;if(cfg&&cfg.apiKey&&window.firebase){firebase.initializeApp(cfg);const fs=firebase.firestore();db={doc:p=>fs.doc(p),tx:f=>fs.runTransaction(f)}}}catch(e){db=null}
   if(!db){let t;try{const p=(window.claude&&window.claude.use)?window.claude.use('db'):Promise.resolve(null);db=await Promise.race([p,new Promise(r=>t=setTimeout(()=>r(null),20000))])}catch(e){db=null}clearTimeout(t)}
   dbState=db?'ok':'off';renderHome();
   const qm=new URLSearchParams(location.search).get('mesa');
@@ -301,7 +304,7 @@ function attach(c){
     unsub=ref.onSnapshot(snap=>{
       if(!snap.exists){if(!(snap.metadata&&snap.metadata.fromCache)){got=true;clearTimeout(t);toast('Mesa '+c+' não encontrada.');go('home');renderHome()}return}
       got=true;clearTimeout(t);
-      const d=J(snap.data());
+      const d=dec(J(snap.data()));
       if(writing&&S&&(d.rev||0)<(S.rev||0))return;
       const prevStage=S&&S.stage;S=d;saveL('ad-code',c);
       if(me==null||me>=S.players.length){if(screen!=='pick')go('pick');renderPick();return}
@@ -353,7 +356,7 @@ $('start').onclick=async()=>{
     const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let c;
     for(let k=0;k<6;k++){c=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.doc('adedanha/'+c).get();if(!s.exists)break}
     const hk=Math.random().toString(36).slice(2,12);
-    await db.doc('adedanha/'+c).set(newState(names,draft,hk));
+    await db.doc('adedanha/'+c).set(enc(newState(names,draft,hk)));
     saveL('ad-me-'+c,null);saveL('ad-host-'+c,hk);attach(c);
   }catch(e){toast('Não consegui criar a mesa. Tente de novo.')}
   $('start').disabled=false;
@@ -374,16 +377,24 @@ const isHost=()=>!!S&&(mode==='local'||!S.hostKey||myHost===S.hostKey);
 const cel=()=>S.mode==='cel'&&mode==='db';
 function addLog(s,t){s.log.unshift(t);if(s.log.length>30)s.log.length=30}
 function leftOf(s){if(s.pausedLeft!=null)return s.pausedLeft;if(!s.deadline)return 0;return Math.max(0,(s.deadline-Date.now())/1000)}
+function snapHist(s){const h=J(s);delete h.hist;s.hist=[...(s.hist||[]),JSON.stringify(h)].slice(-3)}
 function commit(fn){
-  if(!S)return;const n=J(S),h=J(S);delete h.hist;
-  n.hist=[...(S.hist||[]),JSON.stringify(h)].slice(-6);
-  fn(n);n.rev=(S.rev||0)+1;S=n;render();persist();
+  if(!S)return;const base=S.rev||0,n=J(S);snapHist(n);
+  fn(n);n.rev=base+1;S=n;render();persist(fn,base,J(n));
 }
-function persist(){
+/* Grava em fila. No Firestore usa transação: se outro celular gravou antes (ex.: dois STOPs juntos),
+   reaplica a ação sobre o estado mais novo em vez de apagar a do outro. */
+let chain=Promise.resolve();
+function persist(fn,base,next){
   if(mode==='local'){saveL('ad-local',S);return}
-  if(!ref)return;if(writing){pending=true;return}
-  writing=true;
-  ref.set(J(S)).then(()=>{writing=false;if(pending){pending=false;persist()}}).catch(()=>{writing=false;pending=false;toast('Falha ao salvar. Verifique a internet.')});
+  if(!ref)return;const r=ref;writing++;
+  chain=chain.then(()=>saveTx(r,fn,base,next)).catch(e=>{try{console.warn(e)}catch(_){}toast('Falha ao salvar. Verifique a internet.')}).then(()=>{writing--});
+}
+async function saveTx(r,fn,base,next){
+  if(!db.tx||!fn){await r.set(enc(S));return}
+  await db.tx(async tx=>{const sn=await tx.get(r);let out=next;
+    if(sn.exists){const cur=dec(J(sn.data()));if((cur.rev||0)!==base){out=cur;snapHist(out);fn(out);out.rev=(cur.rev||0)+1}}
+    tx.set(r,enc(out))});
 }
 
 /* ---------- rodada ---------- */
