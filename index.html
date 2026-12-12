@@ -184,6 +184,7 @@ input{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px sol
 .ans .p{flex:none;font-weight:900;min-width:38px;text-align:center;border-radius:8px;padding:2px 6px}
 .p10{background:var(--ok);color:#fff}.pq{background:#7c5cff;color:#fff}.p5{background:var(--yel);color:#1d1416}.p0{background:#d9cfc2;color:#5a4d47}
 .ans.bad .a{text-decoration:line-through;opacity:.6}
+.ptpick{display:flex;gap:6px;padding:6px 0 6px 10px}.ptpick button{flex:1;min-height:46px;padding:0;font-weight:900;font-size:18px}.ptpick button.on{background:var(--red);color:#fff;box-shadow:none}.ptpick .au{flex:1.3;font-size:15px;font-weight:700}
 .qp{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.qp:first-of-type{border-top:0}
 .qp .n{flex:1;font-weight:700;overflow-wrap:anywhere}.qp b{min-width:44px;text-align:center;font-size:20px}.qp button{min-width:48px;padding:0 6px;font-weight:800}
 .sc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.sc:first-of-type{border-top:0}
@@ -403,7 +404,7 @@ function draw(){if(!isHost())return;unlock();commit(s=>{
   s.letter=pool[Math.floor(Math.random()*pool.length)];s.usedL.push(s.letter);
   const LL=s.letter.toLowerCase();const okT=THEMES.filter(t=>themeHas(t,LL));let tp=okT.filter(t=>!s.usedT.includes(t));if(tp.length<10){s.usedT=s.usedT.slice(-10);tp=okT.filter(t=>!s.usedT.includes(t));if(tp.length<10)tp=okT.slice()}
   s.themes=shuffle(tp).slice(0,10);if(s.themes.length<10)s.themes.push(...shuffle(THEMES.filter(t=>!s.themes.includes(t))).slice(0,10-s.themes.length));s.usedT=[...s.usedT,...s.themes].slice(-50);
-  s.deadline=Date.now()+s.secs*1000;s.pausedLeft=null;s.stopBy=null;s.reason='';s.inv={};s.qp=s.players.map(()=>0);s.qm=s.players.map(()=>Array(10).fill(''));s.qset=[];s.qconf=[];s.stops=[];s.locked=false;s.extra=[];s.finished=[];
+  s.deadline=Date.now()+s.secs*1000;s.pausedLeft=null;s.stopBy=null;s.reason='';s.inv={};s.ovr={};s.qp=s.players.map(()=>0);s.qm=s.players.map(()=>Array(10).fill(''));s.qset=[];s.qconf=[];s.stops=[];s.locked=false;s.extra=[];s.finished=[];
   const last=s.history[s.history.length-1];s.leaders=[];if(last){const mx=Math.max(...last.pts);if(mx>0)s.leaders=last.pts.map((v,i)=>v===mx?i:-1).filter(i=>i>=0)}
   s.stage='play';s.autoAt=null;
   addLog(s,`Rodada ${s.round}: letra ${s.letter}`);
@@ -453,8 +454,9 @@ function scoreCel(s){
       const raw=a?a[t]:'';const letterOk=!!v&&v[0]===L.toLowerCase();let unk=false;
       let ok=letterOk;if(ok){const d=inDict(s.themes[t],raw,s.learned);if(d===false){ok=false;unk=true}}
       if(s.inv[key]!=null){ok=!!v&&s.inv[key];unk=false}
-      cells[key]={v:key2(raw),ok,unk,bad:!!v&&!letterOk};if(ok)valid.push(i)});
-    valid.forEach(i=>{const same=valid.filter(j=>cells[j+'-'+t].v===cells[i+'-'+t].v).length;const pt=same>1?5:10;cells[i+'-'+t].pt=pt;pts[i]+=pt});
+      const man=(s.ovr||{})[key];if(man!=null){ok=man>0;unk=false}
+      cells[key]={v:key2(raw),ok,unk,bad:!!v&&!letterOk,man:man!=null?man:null};if(ok)valid.push(i)});
+    valid.forEach(i=>{const same=valid.filter(j=>cells[j+'-'+t].v===cells[i+'-'+t].v).length;const c=cells[i+'-'+t],pt=c.man!=null?c.man:same>1?5:10;cells[i+'-'+t].pt=pt;pts[i]+=pt});
   }
   return{pts,cells};
 }
@@ -465,10 +467,16 @@ function applyRound(s){const isCel=s.mode==='cel'&&mode==='db';const sc=isCel?sc
   if(isCel){rec.themes=s.themes.slice();rec.ans=s.players.map((p,i)=>(answersOf(i)||[]).map(a=>String(a||'').slice(0,40)));rec.pt=s.players.map((p,i)=>s.themes.map((t,ti)=>{const c=sc.cells[i+'-'+ti]||{};return c.ok?c.pt:c.unk?-1:0}))}
   s.history.push(rec);
   addLog(s,`Rodada ${s.round} (${s.letter}): `+s.players.map((p,i)=>`${p.name} +${pts[i]||0}`).join(', '));
-  if(s.round>=s.rounds){s.stage='end'}else{s.round++;s.stage='lobby';s.autoAt=Date.now()+6000}s.letter=null;s.themes=[];s.inv={};s.qp=[];s.okp=[]}
+  if(s.round>=s.rounds){s.stage='end'}else{s.round++;s.stage='lobby';s.autoAt=Date.now()+6000}s.letter=null;s.themes=[];s.inv={};s.ovr={};s.qp=[];s.okp=[]}
 function confirmRound(){if(!isHost())return;commit(s=>{if(s.stage==='review')applyRound(s)})}
 function okMine(){if(me==null||me<0)return;commit(s=>{if(s.stage!=='review')return;s.okp=s.okp||[];if(!s.okp.includes(me))s.okp.push(me);addLog(s,`${nm(me)} confirmou os pontos`);if(s.players.every((p,i)=>s.okp.includes(i)))applyRound(s)})}
 const OPEN=new Set([0]);
+/* Correção no celular: o anfitrião escolhe 10, 5 ou 0 para qualquer resposta (✎ = nota manual). */
+let openK=null;
+function setOvr(i,t,v){if(!isHost())return;commit(s=>{s.ovr=s.ovr||{};const k=i+'-'+t;if(v==null)delete s.ovr[k];else s.ovr[k]=v;
+  const a=answersOf(i);const w=a?key(a[t]):'';const th=s.themes[t];
+  if(w&&th&&th!=='Verbo'&&v!=null){s.learned=s.learned||{};const L=s.learned[th]=s.learned[th]||[];
+    if(v>0){if(!L.includes(w)){L.push(w);addLog(s,`“${a[t]}” entrou no dicionário de ${th}`)}}else s.learned[th]=L.filter(x=>x!==w)}})}
 const MKP={ok:10,rep:5,x:0};
 function qMark(i,t,k){const n=S.players.length;if(!(mode==='local'||isHost()||(me===(i+1)%n&&!(S.qconf||[])[i])))return;commit(s=>{s.qm=s.qm||s.players.map(()=>Array(10).fill(''));const r=s.qm[i];r[t]=r[t]===k?'':k;s.qp[i]=r.reduce((a,v)=>a+(MKP[v]||0),0);s.qset=s.qset||[];s.qset[i]=true})}
 function qConfirm(i){const n=S.players.length;if(me!==(i+1)%n)return;commit(s=>{const r=(s.qm||[])[i]||[];if(r.filter(Boolean).length<10)return;s.qconf=s.qconf||[];s.qconf[i]=true;addLog(s,`${nm(me)} confirmou a pontuação de ${nm(i)}: ${s.qp[i]||0}`);if(s.players.every((p,j)=>s.qconf[j]))applyRound(s)})}
@@ -489,7 +497,7 @@ function render(){
   if(!S||screen!=='game')return;
   $('swap').hidden=$('inv2').hidden=mode!=='db';
   $('meInfo').innerHTML=mode==='db'?`Mesa <b>${esc(code)}</b> · ${me>=0?'Você: <b>'+esc(nm(me))+'</b>':'Acompanhando'}`:'<b>Adedanha</b> · papel e um celular';
-  watchAnswers(S.stage==='review'&&S.mode==='cel');
+  watchAnswers(S.stage==='review'&&S.mode==='cel');if(S.stage!=='review')openK=null;
   const st=$('stage');let h='';const hadFocus=document.activeElement&&document.activeElement.id==='ansIn';
   if(S.stage==='lobby'){
     h=`<div class="card wait"><div class="lbl">Rodada ${S.round} de ${S.rounds}${S.round>1?' · os pontos vão somando até o fim':''}</div><div style="font-size:26px;font-weight:900;margin:6px 0 14px">${S.autoAt?'Próxima rodada em <span id="cd"></span>':isHost()?'Pronto para sortear?':'Aguardando o anfitrião sortear a letra'}</div>${isHost()?`<button class="go" id="bDraw">🎲 ${S.autoAt?'Sortear agora':'Sortear letra e temas'}</button>`:''}</div>`;
@@ -518,8 +526,8 @@ function render(){
       h+=`<p class="lbl" style="text-align:center;margin:0 0 8px">Respostas de todos os jogadores, tema por tema:</p>`;
       if(missing.length)h+=`<p class="lbl" style="text-align:center">Aguardando respostas de: ${missing.map(i=>esc(nm(i))).join(', ')}</p>`;
       h+=`<div class="card"><div class="lbl">Pontos desta rodada</div>${S.players.map((p,i)=>`<div class="sc"><span class="n">${esc(p.name)}</span><span class="pt">+${sc.pts[i]}</span></div>`).join('')}</div>`;
-      h+=`<p class="lbl" style="text-align:center">Correção automática pelo dicionário: certa 10 · repetida 5 (acentos não contam) · em branco, outra letra ou errada 0 · ❓ não está no dicionário (vale 0 até o anfitrião validar).${isHost()?'<br>Toque numa resposta para anular ou validar. O que você validar entra no dicionário.':''}</p>`;
-      h+=S.themes.map((t,ti)=>`<div class="rv"><h3>${ti+1}. ${esc(t)}</h3>${S.players.map((p,i)=>{const c=sc.cells[i+'-'+ti]||{};const a=answersOf(i);const raw=a?a[ti]:'';return `<button class="ans ${c.ok?'':'bad'}" data-k="${i}-${ti}" data-ok="${c.ok?1:0}" ${isHost()?'':'disabled style="opacity:1"'}><span class="who">${esc(p.name)}</span><span class="a">${raw?esc(raw):'—'}</span><span class="p ${c.ok?'p'+c.pt:c.unk?'pq':'p0'}">${c.ok?c.pt:c.unk?'❓':0}</span></button>`}).join('')}</div>`).join('');
+      h+=`<p class="lbl" style="text-align:center">Correção automática pelo dicionário: certa 10 · repetida 5 (acentos não contam) · em branco, outra letra ou errada 0 · ❓ não está no dicionário (vale 0 até o anfitrião validar).${isHost()?'<br>Toque numa resposta para dar 10, 5 ou 0 pontos. O que você validar entra no dicionário.':''}</p>`;
+      h+=S.themes.map((t,ti)=>`<div class="rv"><h3>${ti+1}. ${esc(t)}</h3>${S.players.map((p,i)=>{const c=sc.cells[i+'-'+ti]||{};const a=answersOf(i);const raw=a?a[ti]:'';const k=i+'-'+ti;return `<button class="ans ${c.ok?'':'bad'}" data-k="${k}" ${isHost()?'':'disabled style="opacity:1"'}><span class="who">${esc(p.name)}</span><span class="a">${raw?esc(raw):'—'}</span><span class="p ${c.ok?'p'+c.pt:c.unk?'pq':'p0'}">${c.ok?c.pt:c.unk?'❓':0}${c.man!=null?'✎':''}</span></button>`+(isHost()&&openK===k?`<div class="ptpick">${[10,5,0].map(v=>`<button data-ov="${k}-${v}" class="${c.man===v?'on':''}">${v}</button>`).join('')}${c.man!=null?`<button class="au" data-ov="${k}-auto">Automático</button>`:''}</div>`:'')}).join('')}</div>`).join('');
     }else{
       h+=`<ul class="tlist" style="font-size:16px">${S.themes.map((t,i)=>`<li style="font-size:16px"><span>${i+1}</span>${esc(t)}</li>`).join('')}</ul>`;
       const n=S.players.length,scorer=i=>(i+1)%n,qc=S.qconf||[],canQ=i=>mode==='local'||isHost()||(me===scorer(i)&&!qc[i]);
@@ -558,7 +566,8 @@ function render(){
   on('bDraw',draw);on('bStop',stop);on('bPause',pause);on('bEnd',()=>{flushAns(true);endRound('Rodada encerrada pelo anfitrião.')});on('bFin',finishExtra);on('bConfirm',confirmRound);on('bOk',okMine);
   on('bPrev',()=>goTheme(tIdx-1));on('bNextT',()=>goTheme((tIdx+1)%10));
   st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>goTheme(+b.dataset.t));
-  st.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>toggleInv(b.dataset.k,b.dataset.ok==='1'));
+  st.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(!isHost())return;openK=openK===b.dataset.k?null:b.dataset.k;render()});
+  st.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{const [i,t,v]=b.dataset.ov.split('-');openK=null;setOvr(+i,+t,v==='auto'?null:+v)});
   st.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>qAdd(+b.dataset.q,+b.dataset.d));
   st.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>qConfirm(+b.dataset.qc));
   st.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [i,t,k]=b.dataset.m.split('-');qMark(+i,+t,k)});
